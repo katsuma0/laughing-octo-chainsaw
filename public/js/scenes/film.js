@@ -48,7 +48,7 @@ export default {
       speak(actor.av.dataset.a | 0, text, talk);
     };
     const curtain = () => { // titles off, actors on
-      anim(card, [{ transform: 'none' }, { transform: 'translateY(-120rem)' }], { duration: 520, easing: 'cubic-bezier(.6,0,.9,.5)' });
+      anim(card, [{ transform: 'none' }, { transform: 'translateY(-120rem)' }], { duration: 520, easing: 'cubic-bezier(.6,0,.9,.5)' }).onfinish = () => card.remove();
       set.actors.forEach((a) => { a.el.style.visibility = 'visible'; });
       set.land(260);
       T.at(520, tv.sfx.thud);

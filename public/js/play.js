@@ -146,8 +146,9 @@ function setBg(bg) {
 /** Old controls lift away as the new ones spring up. The new ones work from the first instant. */
 function swap(el, type, was) {
   const old = root.firstElementChild;
+  const talking = type === 'wait' && root.className === 'p-wait' && surface() === was;
   document.querySelector('.ghost')?.remove();
-  if (old && !calm) {
+  if (old && !calm && !talking) {
     const box = root.getBoundingClientRect();
     const ghost = h('div.ghost', { class: `${root.className} on-${was}`, style: { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` } }, old);
     ghost.inert = true;
@@ -157,6 +158,11 @@ function swap(el, type, was) {
   root.className = `p-${type}`;
   root.replaceChildren(el);
   root.scrollTop = 0;
+  if (talking) { // one message after another: your face stays put and says the next thing
+    anim(el.querySelector('.face'), [{ transform: 'scale(1.06, .92)' }, { transform: 'none' }], { duration: 480, easing: SPRING });
+    el.querySelectorAll('h1, p').forEach((x, i) => anim(x, [{ transform: 'translateY(18px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, delay: i * 50, fill: 'backwards' }));
+    return;
+  }
   anim(el, [{ transform: 'translateY(46px)' }, { transform: 'none' }], { duration: 460, easing: SPRING, fill: 'backwards' });
   anim(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 130, fill: 'backwards' });
 }

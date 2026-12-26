@@ -1,0 +1,23 @@
+// Everyone but the odd duck sees the secret word. The duck only sees the topic.
+export const ducks = [
+  { topic: 'Animals', words: ['Elephant', 'Penguin', 'Octopus', 'Hedgehog', 'Giraffe', 'Bat', 'Crocodile', 'Goat'] },
+  { topic: 'Food', words: ['Pizza', 'Sushi', 'Pancakes', 'Popcorn', 'Curry', 'Ice cream', 'Toast', 'Soup'] },
+  { topic: 'Places in town', words: ['Library', 'Cinema', 'Gym', 'Hospital', 'Bakery', 'Train station', 'Museum', 'Car park'] },
+  { topic: 'Jobs', words: ['Dentist', 'Pilot', 'Farmer', 'Teacher', 'Chef', 'Plumber', 'Judge', 'Lifeguard'] },
+  { topic: 'In the kitchen', words: ['Kettle', 'Blender', 'Fridge', 'Rolling pin', 'Toaster', 'Dishwasher', 'Cheese grater', 'Whisk'] },
+  { topic: 'Sports', words: ['Tennis', 'Boxing', 'Golf', 'Surfing', 'Bowling', 'Gymnastics', 'Archery', 'Rugby'] },
+  { topic: 'Weather', words: ['Fog', 'Thunderstorm', 'Heatwave', 'Snow', 'Rainbow', 'Tornado', 'Hail', 'Drizzle'] },
+  { topic: 'Things with wheels', words: ['Skateboard', 'Tractor', 'Wheelchair', 'Suitcase', 'Ambulance', 'Unicycle', 'Shopping trolley', 'Pram'] },
+  { topic: 'Musical instruments', words: ['Drums', 'Harp', 'Bagpipes', 'Piano', 'Triangle', 'Trumpet', 'Ukulele', 'Violin'] },
+  { topic: 'Holiday spots', words: ['Beach', 'Ski resort', 'Campsite', 'Cruise ship', 'Theme park', 'Desert', 'Big city', 'Jungle'] },
+  { topic: 'Clothes', words: ['Scarf', 'Swimsuit', 'Tie', 'Slippers', 'Raincoat', 'Wedding dress', 'Socks', 'Helmet'] },
+  { topic: 'Spooky things', words: ['Vampire', 'Haunted house', 'Mummy', 'Werewolf', 'Zombie', 'Witch', 'Ghost', 'Graveyard'] },
+  { topic: 'At a party', words: ['Balloons', 'Cake', 'Karaoke', 'Piñata', 'Goodie bag', 'Dance floor', 'Candles', 'Magician'] },
+  { topic: 'In space', words: ['Moon', 'Black hole', 'Satellite', 'Comet', 'Astronaut', 'Saturn', 'Rocket', 'Sun'] },
+  { topic: 'Bathroom things', words: ['Toothbrush', 'Mirror', 'Toilet', 'Shampoo', 'Bathtub', 'Towel', 'Razor', 'Rubber duck'] },
+  { topic: 'Drinks', words: ['Coffee', 'Milk', 'Lemonade', 'Tea', 'Water', 'Smoothie', 'Hot chocolate', 'Orange juice'] },
+  { topic: 'Under the sea', words: ['Shark', 'Coral', 'Shipwreck', 'Jellyfish', 'Submarine', 'Pearl', 'Whale', 'Seaweed'] },
+  { topic: 'School subjects', words: ['Maths', 'Art', 'History', 'Chemistry', 'Geography', 'Music', 'Drama', 'PE'] },
+  { topic: 'Ways to travel', words: ['Bicycle', 'Hot air balloon', 'Taxi', 'Ferry', 'Horse', 'Submarine', 'Bus', 'Helicopter'] },
+  { topic: 'Hobbies', words: ['Knitting', 'Fishing', 'Photography', 'Gardening', 'Chess', 'Baking', 'Birdwatching', 'Pottery'] },
+];

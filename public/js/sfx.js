@@ -1,0 +1,70 @@
+// Every sound is made here from plain oscillators, so there's nothing to download.
+let ctx = null;
+let out = null;
+let muted = localStorage.getItem('rumpus-mute') === '1';
+
+export function unlock() {
+  if (ctx) { ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  ctx = new AC();
+  out = ctx.createGain();
+  out.gain.value = muted ? 0 : 0.5;
+  out.connect(ctx.destination);
+}
+export function toggleMute() {
+  muted = !muted;
+  localStorage.setItem('rumpus-mute', muted ? '1' : '0');
+  if (out) out.gain.setTargetAtTime(muted ? 0 : 0.5, ctx.currentTime, 0.02);
+  return muted;
+}
+export const isMuted = () => muted;
+
+function tone(f, { at = 0, len = 0.15, type = 'triangle', vol = 0.3, to = null } = {}) {
+  if (!ctx || ctx.state !== 'running' || muted) return;
+  const t = ctx.currentTime + at;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(out);
+  o.start(t);
+  o.stop(t + len + 0.02);
+}
+function noise({ at = 0, len = 0.2, vol = 0.2, from = 800, to = 3000 } = {}) {
+  if (!ctx || ctx.state !== 'running' || muted) return;
+  const t = ctx.currentTime + at;
+  const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = ctx.createBufferSource();
+  s.buffer = b;
+  const f = ctx.createBiquadFilter();
+  f.type = 'bandpass'; f.Q.value = 1.2;
+  f.frequency.setValueAtTime(from, t);
+  f.frequency.exponentialRampToValueAtTime(to, t + len);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  s.connect(f).connect(g).connect(out);
+  s.start(t);
+}
+
+const NOTES = [392, 440, 523, 587, 659, 784, 880, 1047];
+export const sfx = {
+  join: (i = 0) => { tone(NOTES[i % 8], { len: 0.18 }); tone(NOTES[i % 8] * 1.5, { at: 0.08, len: 0.25 }); },
+  lock: (i = 0) => tone(NOTES[i % 8], { len: 0.14, to: NOTES[i % 8] * 1.4 }),
+  whoosh: () => noise({ len: 0.35, vol: 0.12, from: 300, to: 2200 }),
+  pop: (i = 0) => tone(300 + i * 40, { len: 0.09, to: 620 + i * 60, vol: 0.22 }),
+  tick: () => tone(1100, { len: 0.05, type: 'square', vol: 0.07 }),
+  thud: () => { tone(150, { len: 0.22, to: 55, type: 'sine', vol: 0.6 }); noise({ len: 0.08, vol: 0.15, from: 900, to: 300 }); },
+  good: () => [523, 659, 784].forEach((f, i) => tone(f, { at: i * 0.08, len: 0.22 })),
+  bad: () => { tone(233, { len: 0.25, type: 'sawtooth', vol: 0.12, to: 196 }); tone(185, { at: 0.2, len: 0.4, type: 'sawtooth', vol: 0.12, to: 140 }); },
+  go: () => { tone(880, { len: 0.35, type: 'square', vol: 0.12 }); tone(1320, { len: 0.35, vol: 0.2 }); },
+  drum: () => { for (let i = 0; i < 26; i++) tone(120 + i * 2, { at: i * 0.05, len: 0.06, type: 'sine', vol: 0.18 + i * 0.012, to: 80 }); },
+  win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => { tone(f, { at: i * 0.12, len: 0.3 }); tone(f / 2, { at: i * 0.12, len: 0.3, type: 'square', vol: 0.06 }); }),
+};

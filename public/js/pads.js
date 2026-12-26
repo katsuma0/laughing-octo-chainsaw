@@ -1,0 +1,317 @@
+import { h, anim, pop, rise, num, gapped } from './dom.js';
+import { avatar, setMood, CAST_SIZE } from './avatars.js';
+import { poster } from './posters.js';
+import { Ink, INKS } from './ink.js';
+
+/** Send now, then at most every `ms` while there's more to say. */
+function drip(ms, send) {
+  let timer = null;
+  let dirty = false;
+  const run = () => { timer = null; if (!dirty) return; dirty = false; send(); timer = setTimeout(run, ms); };
+  return {
+    poke() { dirty = true; if (!timer) run(); },
+    flush() { clearTimeout(timer); timer = null; if (dirty) { dirty = false; send(); } },
+  };
+}
+
+/** How much of this pad's time had already gone when it reached us (after a refresh, say). */
+const gone = (d) => Math.max(0, (d.ms || 0) - (d.left ?? d.ms ?? 0));
+
+// Each pad is a function (phone, data) returning { el, enter, expire, fb, ... }.
+// expire() runs when the clock hits zero, so half-finished answers still count.
+
+export const PADS = {
+  wait(ph, d) {
+    const f = h('div.face', avatar(ph.me?.avatar || 0, d.mood || 'idle'));
+    return { el: h('div.center', f, h('h1', d.title || ''), d.text && h('p', d.text)), enter: () => pop(f), noClock: true };
+  },
+
+  // ------------------------------------------------------------------ lobby
+  lobby(ph, d) {
+    const big = h('button.face', { 'aria-label': 'Wave at the TV', onclick: () => { ph.send({ t: 'wave' }); ph.buzz(); anim(big, [{ transform: 'none' }, { transform: 'translateY(-26px) rotate(-8deg)' }, { transform: 'none' }], 420); setMood(big.firstChild, 'happy'); setTimeout(() => setMood(big.firstChild, 'idle'), 800); } });
+    const row = h('div.pick', Array.from({ length: CAST_SIZE }, (_, i) => h('button', { 'aria-label': `Character ${i + 1}`, onclick: () => ph.send({ t: 'avatar', a: i }) }, avatar(i))));
+    const foot = d.boss
+      ? h('button.cta', { disabled: !d.enough, onclick: () => ph.cmd('menu') }, d.enough ? 'Pick a game' : 'Waiting for one more')
+      : h('p', 'Waiting for the first player to pick a game');
+    const room = () => {
+      const a = ph.me?.avatar ?? 0;
+      if (big.dataset.a !== String(a)) { big.dataset.a = a; big.replaceChildren(avatar(a)); pop(big.firstChild); }
+      [...row.children].forEach((b, i) => { const owner = ph.room.players.find((p) => p.avatar === i); b.classList.toggle('mine', i === a); b.disabled = Boolean(owner && owner.id !== ph.id); });
+    };
+    return { el: h('div.stack', h('div.center', big, h('h1', "You're in"), h('p', 'Tap your face to wave. Pick another below.')), row, foot), enter: room, room };
+  },
+
+  menu(ph, d) {
+    let at = d.pick;
+    const play = h('button.cta', { onclick: () => ph.cmd('start', { i: at }) });
+    const items = d.games.map((g, i) => h(`button.game.on-${g.bg}`, { onclick: () => { set(i); ph.cmd('pick', { i }); ph.buzz(); } }, poster(g.id), h('span', h('b', g.name), h('small', g.tagline)), h('em', `${g.min}+`)));
+    const set = (i) => {
+      at = i;
+      items.forEach((b, j) => b.classList.toggle('on', j === i));
+      const g = d.games[i];
+      play.disabled = d.count < g.min;
+      play.textContent = d.count < g.min ? `Needs ${g.min} players` : `Play ${g.name}`;
+    };
+    set(at);
+    return { el: h('div.stack', h('div.list', items), play), pick: (i) => { set(i); items[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
+  },
+
+  over(ph, d) {
+    const f = h('div.face', avatar(ph.me?.avatar || 0, d.place === 1 ? 'happy' : 'idle'));
+    const place = { 1: 'You won', 2: 'Second place', 3: 'Third place' }[d.place] || (d.place ? `You came ${d.place}th` : 'Good game');
+    return {
+      el: h('div.stack', h('div.center', f, h('h1', d.score ? place : 'Good game'), h('p', `${num(d.score)} points`)),
+        d.boss ? h('div.btns', h('button.cta', { onclick: () => ph.cmd('menu') }, 'Pick another game'), h('button.plain', { onclick: () => ph.cmd('again') }, 'Play this one again'), h('button.plain', { onclick: () => ph.cmd('lobby') }, 'Back to the lobby'))
+          : h('p', `${d.vip} is picking what's next`)),
+      enter: () => pop(f),
+    };
+  },
+
+  // ------------------------------------------------------------------ typing
+  text(ph, d) {
+    let i = Math.min(d.start || 0, d.prompts.length - 1);
+    let sent = false;
+    const q = h('h2');
+    const box = h('textarea', { rows: 2, maxLength: d.max, placeholder: d.hint || '', 'aria-label': 'Your answer', autocomplete: 'off', autocapitalize: 'sentences', enterKeyHint: 'send' });
+    const left = h('small');
+    const send = h('button.cta', { onclick: () => submit() }, 'Send');
+    const step = d.prompts.length > 1 && h('p.step');
+    const secret = d.secret && h(`div.secret${d.secret.duck ? '.duck' : ''}`, h('small', `Topic: ${d.secret.topic}`), h('b', d.secret.duck ? "You're the odd duck" : d.secret.word), h('small', d.secret.duck ? "You don't know the word" : 'Keep it secret'));
+    const count = () => { left.textContent = d.max - box.value.length; send.disabled = !box.value.trim(); };
+    const show = () => { q.replaceChildren(...gapped(d.prompts[i])); if (step) step.textContent = `${i + 1} of ${d.prompts.length}`; box.value = ''; count(); };
+    function submit(late) {
+      const text = box.value.trim();
+      if (!text || sent) return;
+      ph.put({ i, text });
+      ph.buzz();
+      if (i < d.prompts.length - 1) {
+        i++;
+        show();
+        if (!late) { anim(q, [{ transform: 'translateX(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 260); box.focus(); }
+      } else { sent = true; send.disabled = true; send.textContent = 'Sent'; }
+    }
+    box.addEventListener('input', () => { if (box.value.includes('\n')) { box.value = box.value.replace(/\n/g, ' '); submit(); } count(); });
+    box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    show();
+    return {
+      el: h('div.stack.typing', h('div', h('p.kick', d.title || '', step), secret, q), h('div.entry', box, left), send),
+      enter: () => { if (matchMedia('(pointer: fine)').matches) box.focus(); },
+      refused() { sent = false; send.textContent = 'Send'; count(); box.select(); },
+      expire: () => submit(true),
+    };
+  },
+
+  guess(ph, d) {
+    const hint = h('p.letters', d.hint);
+    const box = h('input', { type: 'text', maxLength: 32, placeholder: 'Type a guess', 'aria-label': 'Your guess', autocomplete: 'off', autocapitalize: 'none', enterKeyHint: 'send' });
+    const said = h('p.said', { 'aria-live': 'polite' });
+    const form = h('form', { onsubmit(e) { e.preventDefault(); const v = box.value.trim(); if (!v) return; ph.put(v); box.value = ''; box.focus(); } }, box, h('button.cta', 'Guess'));
+    return {
+      el: h('div.stack.typing', h('div', h('h2', d.title), hint), said, form),
+      enter: () => { if (matchMedia('(pointer: fine)').matches) box.focus(); },
+      resync() {},
+      fb(m) { if (m.hint) { hint.textContent = m.hint; return; } said.textContent = m.text; said.classList.toggle('near', Boolean(m.near)); anim(said, [{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 200); if (m.near) ph.buzz(40); },
+    };
+  },
+
+  // ------------------------------------------------------------------ choosing
+  choice(ph, d) {
+    const off = new Set(d.off || []);
+    const opts = d.people ? d.people.map((id) => ({ id, text: ph.player(id).name, face: ph.player(id).avatar })) : d.options;
+    let done = false;
+    const btns = opts.map((o, i) => h(`button.opt${d.quad ? `.q${i}` : ''}`, {
+      disabled: off.has(o.id),
+      onclick() { if (done) return; done = true; ph.put(o.id); ph.buzz(); btns.forEach((b) => b.classList.toggle('no', b !== this)); this.classList.add('yes'); },
+    }, o.face !== undefined && h('div.f', avatar(o.face)), h('span', o.text), off.has(o.id) && h('small', 'yours')));
+    btns.forEach((b, i) => rise(b, i * 30, '24px'));
+    return { el: h('div.stack', h('h2', gapped(d.title)), h(`div.opts${d.quad ? '.quad' : ''}${opts.length > 5 && Math.max(...opts.map((o) => o.text.length)) < 18 ? '.two' : opts.length < 5 && !d.quad ? '.few' : ''}`, btns)) };
+  },
+
+  slider(ph, d) {
+    const range = d.max - d.min;
+    let v = d.min + Math.round(range / 2 / d.step) * d.step;
+    let touched = false;
+    let sent = false;
+    const show = () => { out.textContent = d.year ? v : num(v); fill.style.transform = `scaleX(${(v - d.min) / range})`; knob.style.left = `${((v - d.min) / range) * 100}%`; track.setAttribute('aria-valuenow', v); };
+    const set = (n) => { v = Math.max(d.min, Math.min(d.max, d.min + Math.round((n - d.min) / d.step) * d.step)); touched = true; show(); };
+    const out = h('div.value');
+    const fill = h('i');
+    const knob = h('b');
+    const track = h('div.track', { role: 'slider', tabIndex: 0, 'aria-label': 'Your guess', 'aria-valuemin': d.min, 'aria-valuemax': d.max, onkeydown(e) { const s = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (s) { e.preventDefault(); set(v + s * d.step); } } }, fill, knob);
+    const drag = (e) => { const r = track.getBoundingClientRect(); set(d.min + (Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * range)); };
+    track.addEventListener('pointerdown', (e) => { track.setPointerCapture(e.pointerId); drag(e); });
+    track.addEventListener('pointermove', (e) => { if (track.hasPointerCapture(e.pointerId)) drag(e); });
+    let rep;
+    const nudge = (s) => ({ onpointerdown() { set(v + s * d.step); let n = 0; clearInterval(rep); rep = setInterval(() => { if (++n > 5) set(v + s * d.step * (n > 30 ? 5 : 1)); }, 60); }, onpointerup: () => clearInterval(rep), onpointerleave: () => clearInterval(rep), onpointercancel: () => clearInterval(rep) });
+    const submit = () => { if (sent) return; sent = true; ph.put(v); ph.buzz(); go.disabled = true; go.textContent = 'Locked in'; };
+    const go = h('button.cta', { onclick: submit }, 'Lock it in');
+    show();
+    return {
+      el: h('div.stack', h('h2', d.title), h('div.dialer', out, h('p', d.unit || (d.year ? 'year' : '')), track, h('div.ends', h('span', d.year ? d.min : num(d.min)), h('span', d.year ? d.max : num(d.max))), h('div.nudge', h('button', { 'aria-label': 'Lower', ...nudge(-1) }, '−'), h('button', { 'aria-label': 'Higher', ...nudge(1) }, '+'))), go),
+      expire: () => { if (touched) submit(); },
+      destroy: () => clearInterval(rep),
+    };
+  },
+
+  // ------------------------------------------------------------------ drawing
+  draw(ph, d) {
+    let sent = false;
+    const s = sketch({});
+    const submit = () => { if (sent) return; if (!s.ink.strokes.length) { ph.nope('Draw something first'); return; } sent = true; ph.put({ ink: s.ink.strokes }); go.disabled = true; go.textContent = 'Sent'; };
+    const go = h('button.cta', { onclick: submit }, 'Hang it up');
+    return { el: h('div.stack.drawing', h('h2', d.title), s.el, go), enter: s.enter, destroy: s.destroy, expire: () => { if (s.ink.strokes.length) submit(); } };
+  },
+
+  easel(ph, d) {
+    // Ink leaves the phone every frame or so and goes straight through to the TV.
+    let batch = [];
+    const out = drip(16, () => { ph.put({ more: batch }); batch = []; });
+    const s = sketch({
+      strokes: d.ink,
+      start: (st) => { out.flush(); ph.put({ start: st }); },
+      more: (pts) => { batch.push(...pts); out.poke(); },
+      end: out.flush,
+      undo: () => { out.flush(); ph.put({ undo: true }); },
+      clear: () => { out.flush(); ph.put({ clear: true }); },
+    });
+    return { el: h('div.stack.drawing', h('h2', h('small', 'Draw this: '), d.word), s.el, h('p', "It's live on the TV")), enter: s.enter, resync: () => { batch = []; ph.put({ all: s.ink.strokes }); }, destroy: () => { s.destroy(); out.flush(); } };
+  },
+
+  // ------------------------------------------------------------------ thumbs
+  signal(ph, d) {
+    let state = 'wait';
+    let t0 = 0;
+    const text = h('h1', 'Wait for it');
+    const el = h('button.slab', text);
+    const cancel = ph.after(d.wait - gone(d), () => requestAnimationFrame(() => { if (state !== 'wait') return; state = 'go'; el.classList.add('go'); text.textContent = 'NOW'; t0 = ph.now(); ph.buzz(30); }));
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (state === 'wait') { state = 'done'; text.textContent = 'Too soon'; ph.put({ early: true }); } else if (state === 'go') { state = 'done'; const ms = Math.max(1, ph.now() - t0); text.textContent = `${Math.round(ms)} ms`; ph.put({ ms }); }
+    });
+    return { el, noClock: true, destroy: cancel };
+  },
+
+  stopwatch(ph, d) {
+    const t0 = ph.now() - gone(d);
+    let done = false;
+    let raf;
+    const n = h('h1', '0.0');
+    const el = h('button.slab', h('p', `Stop at ${d.target / 1000} seconds`), n, h('p', 'Tap to stop'));
+    const tick = () => { const s = (ph.now() - t0) / 1000; if (done) return; n.textContent = s < 2 ? s.toFixed(1) : '?'; if (s < 2.1) raf = requestAnimationFrame(tick); };
+    tick();
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (done || ph.now() - t0 < 600) return; done = true; ph.put({ ms: ph.now() - t0 }); ph.buzz(); });
+    return { el, noClock: true, destroy: () => cancelAnimationFrame(raf) };
+  },
+
+  tiles(ph, d) {
+    const t0 = ph.now() - gone(d);
+    let i = d.done || 0;
+    let frozen = 0;
+    const board = h('div.tiles');
+    const step = h('p');
+    const SHAPES = [['a', 'b'], ['sq', 'rd'], ['up', 'dn'], ['b', 'c'], ['rd', 'pill']];
+    const draw = () => {
+      const b = d.boards[i];
+      const [norm, odd] = SHAPES[b.kind];
+      step.textContent = `${i + 1} of ${d.boards.length}`;
+      board.style.setProperty('--n', b.n);
+      board.replaceChildren(...Array.from({ length: b.n * b.n }, (_, k) => h('button', { 'aria-label': 'Tile', onpointerdown(e) { e.preventDefault(); tap(this, k === b.odd); } }, h('i', { class: k === b.odd ? odd : norm }))));
+    };
+    const tap = (el, right) => {
+      if (performance.now() < frozen) return;
+      if (!right) { frozen = performance.now() + 900; board.classList.add('frozen'); setTimeout(() => board.classList.remove('frozen'), 900); ph.buzz(60); return; }
+      i++;
+      ph.put({ n: i, ms: ph.now() - t0 });
+      ph.buzz();
+      if (i < d.boards.length) draw();
+      else board.replaceChildren();
+    };
+    draw();
+    return { el: h('div.stack', h('h2', 'Tap the odd one'), board, step) };
+  },
+
+  churn(ph, d) {
+    const t0 = ph.now() - gone(d);
+    let n = d.done || 0;
+    const out = drip(40, () => ph.put({ n, ms: ph.now() - t0 }));
+    const count = h('h1', String(d.goal - n));
+    const fill = h('i', { style: { transform: `scaleY(${n / d.goal})` } });
+    const el = h('button.slab.churn', fill, count, h('p', 'Tap tap tap'));
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (n >= d.goal) return;
+      n++;
+      count.textContent = d.goal - n;
+      fill.style.transform = `scaleY(${n / d.goal})`;
+      count.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], 90);
+      out.poke();
+      if (n >= d.goal) { out.flush(); ph.buzz(50); }
+    });
+    return { el, expire: out.flush };
+  },
+
+  melt(ph, d) {
+    let holding = false;
+    let over = false;
+    let live = false;
+    const text = h('h1', 'Hold your thumb here');
+    const el = h('button.slab.hold', h('i'), text);
+    const cancel = ph.after(d.ready - gone(d), () => { live = true; if (holding) text.textContent = 'Let go before it melts'; else if (!over) { over = true; text.textContent = 'Too late to join in'; } });
+    const down = (e) => { e.preventDefault(); if (over || live) return; try { el.setPointerCapture(e.pointerId); } catch {} holding = true; el.classList.add('down'); text.textContent = 'Keep holding'; ph.put('hold'); ph.buzz(); };
+    const up = () => { if (!holding) return; holding = false; el.classList.remove('down'); ph.put('drop'); if (live) over = true; else text.textContent = 'Hold your thumb here'; };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    return { el, noClock: true, resync() {}, destroy: cancel };
+  },
+};
+
+/** Canvas plus colours, nibs, undo and clear. */
+function sketch({ strokes = [], start, more, end, undo, clear }) {
+  const canvas = h('canvas', { 'aria-label': 'Drawing area' });
+  const ink = new Ink(canvas);
+  ink.strokes = strokes.map((s) => ({ ...s, p: [...s.p] }));
+  let c = 0;
+  let w = 0;
+  let id = null;
+  let last = null;
+  let box = null;
+  const pt = (e) => [Math.round(((e.clientX - box.left) / box.width) * 1000), Math.round(((e.clientY - box.top) / box.height) * 1000)].map((n) => Math.max(0, Math.min(1000, n)));
+  canvas.addEventListener('pointerdown', (e) => {
+    if (id !== null) return;
+    e.preventDefault();
+    id = e.pointerId;
+    canvas.setPointerCapture(id);
+    box = canvas.getBoundingClientRect();
+    last = pt(e);
+    const s = { c, w, p: [...last] };
+    ink.begin(s);
+    start?.(s);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== id) return;
+    const pts = [];
+    const list = e.getCoalescedEvents?.() || [];
+    for (const x of list.length ? list : [e]) { const p = pt(x); if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 5) { pts.push(...p); last = p; } }
+    if (pts.length) { ink.extend(pts); more?.(pts); }
+  });
+  const stop = (e) => { if (e.pointerId === id) { id = null; ink.redraw(); end?.(); } };
+  canvas.addEventListener('pointerup', stop);
+  canvas.addEventListener('pointercancel', stop);
+  canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+
+  const names = ['Dark', 'Pink', 'Gold', 'Green', 'Eraser'];
+  const inks = INKS.map((x, i) => h(`button.ink${i === 4 ? '.erase' : ''}`, { 'aria-label': names[i], style: { '--c': x }, onclick: () => { c = i; mark(); } }));
+  const nibs = [10, 18, 30].map((x, i) => h('button.nib', { 'aria-label': `Brush ${i + 1}`, onclick: () => { w = i; mark(); } }, h('i', { style: { width: `${x}px`, height: `${x}px` } })));
+  const mark = () => { inks.forEach((b, i) => b.classList.toggle('on', i === c)); nibs.forEach((b, i) => b.classList.toggle('on', i === w)); };
+  mark();
+  const fit = () => ink.size(canvas.clientWidth * Math.min(2, devicePixelRatio || 1));
+  addEventListener('resize', fit);
+  return {
+    ink,
+    el: h('div.sketch', canvas, h('div.tools', inks), h('div.tools', nibs, h('button.word', { onclick: () => { ink.strokes.pop(); ink.redraw(); undo?.(); } }, 'Undo'), h('button.word', { onclick: () => { ink.set([]); clear?.(); } }, 'Clear'))),
+    enter: () => { fit(); ink.redraw(); },
+    destroy: () => removeEventListener('resize', fit),
+  };
+}

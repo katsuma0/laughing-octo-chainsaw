@@ -1,0 +1,227 @@
+import { h, anim, num, SPRING } from './dom.js';
+import { Link } from './net.js';
+import { avatar } from './avatars.js';
+import { PADS } from './pads.js';
+
+const $ = (s) => document.querySelector(s);
+const root = $('#pad');
+const header = $('#me');
+const clock = $('#clock');
+const veil = $('#veil');
+const store = {
+  get: (k) => { try { return JSON.parse(localStorage.getItem(`rumpus-${k}`)); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(`rumpus-${k}`, JSON.stringify(v)); } catch {} },
+};
+
+let code = (location.pathname.match(/^\/([a-z]{4})\/?$/i)?.[1] || '').toUpperCase();
+let seat = store.get('seat'); // { code, token }
+if (code && seat && seat.code !== code) seat = null;
+let me = null;
+let pad = null; // the mounted pad
+let clockAnim = null;
+let expire = null;
+let asking = null; // the join request we're waiting to hear back about
+let sent = []; // answers to the current pad, in case the connection drops before they land
+
+// A clock that stands still while the game is paused.
+let stopped = 0;
+let skipped = 0;
+const later = new Set();
+const arm = (t) => { t.at = performance.now(); t.id = setTimeout(() => { later.delete(t); t.fn(); }, t.left); };
+const halt = (t) => { clearTimeout(t.id); t.left -= performance.now() - t.at; };
+
+/** What pads can use. */
+export const phone = {
+  room: { players: [] }, id: null,
+  get me() { return this.room.players.find((p) => p.id === this.id); },
+  player(id) { return this.room.players.find((p) => p.id === id) || { id, name: '?', avatar: 0 }; },
+  put(v) { const m = { t: 'in', key: pad?.key, v }; sent = [...sent.slice(-3), m]; link.send(m); },
+  now: () => (stopped || performance.now()) - skipped,
+  /** setTimeout on the pausable clock. Returns a cancel function. */
+  after(ms, fn) { const t = { left: Math.max(0, ms), at: performance.now(), fn }; later.add(t); if (!stopped) arm(t); return () => { clearTimeout(t.id); later.delete(t); }; },
+  cmd: (c, more) => link.send({ t: 'cmd', c, ...more }),
+  send: (m) => link.send(m),
+  buzz: (ms = 12) => { try { navigator.vibrate?.(ms); } catch {} },
+  nope,
+};
+
+const link = new Link({
+  open() { if (asking) link.send(asking); else if (seat) link.send({ t: 'join', code: seat.code, token: seat.token, resume: true }); },
+  message: receive,
+  state(on) {
+    document.body.classList.toggle('offline', !on);
+    if (!on && phone.id) setTimeout(() => { if (document.body.classList.contains('offline')) showVeil('Reconnecting', 'Hang on a second'); }, 700);
+  },
+});
+
+function receive(m) {
+  switch (m.t) {
+    case 'you':
+      seat = { code: m.code, token: m.token };
+      store.set('seat', seat);
+      phone.id = m.id;
+      asking = null;
+      if (location.pathname.slice(1).toUpperCase() !== m.code) history.replaceState(null, '', `/${m.code}`);
+      hideVeil();
+      wake();
+      break;
+    case 'nojoin':
+      asking = null;
+      if (m.why === 'gone' || m.why === 'code') { if (seat) { seat = null; store.set('seat', null); } if (m.why === 'code') code = ''; }
+      phone.id = null;
+      joinForm(m.text);
+      break;
+    case 'room': phone.room = m; drawHeader(); pad?.view.room?.(); break;
+    case 'pad': setPad(m); break;
+    case 'fb': pad?.view.fb?.(m); break;
+    case 'pick': pad?.view.pick?.(m.i); break;
+    case 'nope': nope(m.text); pad?.view.refused?.(); break;
+    case 'pause': paused(m.on, m.left); break;
+    case 'tv': if (m.on) hideVeil(); else showVeil('TV went quiet', 'Waiting for the laptop to come back'); break;
+    case 'replaced': link.stop(); showVeil('Moved', "You're playing in another tab"); break;
+    case 'bye':
+      seat = null; store.set('seat', null); phone.id = null; pad = null;
+      joinForm('You left the room.');
+      break;
+  }
+}
+
+// ---------------------------------------------------------------- joining
+function joinForm(note) {
+  header.hidden = clock.hidden = true;
+  hideVeil();
+  setBg('green');
+  pad = null;
+  const known = Boolean(code);
+  const codeIn = h('input.code', { id: 'code', type: 'text', maxLength: 4, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, enterKeyHint: 'next', placeholder: 'ABCD', value: code });
+  const nameIn = h('input', { id: 'name', type: 'text', maxLength: 12, autocomplete: 'off', autocapitalize: 'words', spellcheck: false, enterKeyHint: 'go', placeholder: 'Your name', value: store.get('name') || '' });
+  codeIn.addEventListener('input', () => { codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z]/g, ''); if (codeIn.value.length === 4) nameIn.focus(); });
+  const go = h('button.cta', { type: 'submit' }, 'Join');
+  const form = h('form', {
+    onsubmit(e) {
+      e.preventDefault();
+      const c = codeIn.value.trim().toUpperCase();
+      const name = nameIn.value.trim();
+      if (c.length !== 4) { nope('The code is four letters'); codeIn.focus(); return; }
+      if (!name) { nope('Type your name first'); nameIn.focus(); return; }
+      if (asking) return;
+      code = c;
+      store.set('name', name);
+      const old = store.get('seat');
+      asking = { t: 'join', code: c, name, token: old?.code === c ? old.token : undefined };
+      link.send(asking); // if the line isn't up yet, it goes the moment it is
+      go.textContent = 'Joining';
+      nameIn.blur();
+    },
+  }, h('label', { htmlFor: 'code', class: known ? 'known' : '' }, 'Room code', codeIn), h('label', { htmlFor: 'name' }, 'Name', nameIn), go);
+  const view = h('div.join', h('h1.word', ...[...'RUMPUS'].map((c, i) => h('span', { style: { '--i': i } }, c))), form);
+  if (!matchMedia('(pointer: coarse)').matches) view.append(h('a.host', { href: '/tv' }, 'Host a game on this screen'));
+  root.replaceChildren(view);
+  if (note) nope(note);
+}
+
+// ---------------------------------------------------------------- pads
+function setBg(bg) {
+  if (!bg) return;
+  document.body.className = document.body.className.replace(/on-\w+/, `on-${bg}`);
+  const c = { green: '#0B6E58', pink: '#FF7BAC', gold: '#FFB31A', ink: '#2A1133', paper: '#FFF6E9' }[bg];
+  $('meta[name=theme-color]').content = c;
+}
+
+function setPad(m) {
+  hideVeil();
+  if (pad && pad.key === m.key) { // we dropped out for a moment and the game is still waiting on us
+    setClock(m);
+    if (pad.view.resync) pad.view.resync(); else sent.forEach((x) => link.send(x));
+    return;
+  }
+  pad?.view.destroy?.();
+  sent = [];
+  setBg(m.bg);
+  header.hidden = false;
+  drawHeader();
+  const view = (PADS[m.type] || PADS.wait)(phone, m);
+  pad = { key: m.key, view };
+  root.className = `p-${m.type}`;
+  root.replaceChildren(view.el);
+  root.scrollTop = 0;
+  anim(view.el, [{ transform: 'translateY(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220);
+  view.enter?.();
+  setClock(m);
+}
+
+function setClock(m) {
+  clockAnim?.cancel();
+  clearTimeout(expire);
+  clockAnim = null;
+  const timed = m.ms > 0 && !pad.view.noClock;
+  clock.hidden = !timed;
+  if (!m.ms) return;
+  if (timed) clockAnim = clock.firstElementChild.animate([{ transform: `scaleX(${m.left / m.ms})` }, { transform: 'scaleX(0)' }], { duration: m.left, easing: 'linear', fill: 'both' });
+  expireIn(m.left);
+}
+function expireIn(left) {
+  clearTimeout(expire);
+  const mine = pad;
+  expire = setTimeout(() => { if (pad === mine) mine.view.expire?.(); }, left);
+}
+
+function paused(on, left) {
+  if (on && !stopped) { stopped = performance.now(); later.forEach(halt); }
+  if (!on && stopped) { skipped += performance.now() - stopped; stopped = 0; later.forEach(arm); }
+  if (on) { clockAnim?.pause(); clearTimeout(expire); showVeil('Paused', phone.me?.vip ? 'Tap your face to carry on' : ''); } else {
+    hideVeil();
+    if (clockAnim?.playState === 'paused') clockAnim.play();
+    if (left) expireIn(left);
+  }
+  document.body.classList.toggle('paused', on);
+}
+
+// ---------------------------------------------------------------- header, with the host's controls tucked behind it
+function drawHeader() {
+  const p = phone.me;
+  if (!p) return;
+  if (header.dataset.a !== String(p.avatar)) { header.dataset.a = p.avatar; header.replaceChildren(h('button.f', { onclick: controls, 'aria-label': 'Game controls' }, avatar(p.avatar)), h('b'), h('span.score')); }
+  header.children[1].textContent = p.name;
+  header.children[2].textContent = p.score ? num(p.score) : '';
+  header.classList.toggle('vip', p.vip);
+}
+
+function controls() {
+  document.querySelector('.sheet')?.remove();
+  const p = phone.me;
+  if (!p) return;
+  const busy = pad && !['lobby', 'menu', 'over'].includes(root.className.slice(2));
+  const isPaused = document.body.classList.contains('paused');
+  const close = () => sheet.remove();
+  const item = (text, fn) => h('button', { onclick: () => { fn(); close(); } }, text);
+  const sheet = h('div.sheet', { onclick: (e) => { if (e.target === sheet) close(); } }, h('div',
+    p.vip && busy && [item(isPaused ? 'Carry on' : 'Pause', () => phone.cmd('pause')), item('Skip ahead', () => phone.cmd('skip')), item('End this game', () => phone.cmd('quit'))],
+    item('Leave the room', () => phone.send({ t: 'leave' })), h('button.plain', { onclick: close }, 'Close')));
+  document.body.append(sheet);
+  anim(sheet.firstChild, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 320 });
+}
+
+// ---------------------------------------------------------------- messages
+function showVeil(title, text) { veil.hidden = false; veil.replaceChildren(h('h1', title), h('p', text)); }
+function hideVeil() { veil.hidden = true; }
+
+let nopeTimer;
+export function nope(text) {
+  document.querySelector('.nope')?.remove();
+  const el = h('div.nope', { role: 'alert' }, text);
+  document.body.append(el);
+  anim(el, [{ transform: 'translateY(-150%)' }, { transform: 'none' }], { duration: 350, easing: SPRING });
+  clearTimeout(nopeTimer);
+  nopeTimer = setTimeout(() => el.remove(), 2600);
+}
+
+// Keep the screen on where the browser allows it (needs https, so mostly when hosted online).
+async function wake() { try { await navigator.wakeLock?.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && phone.id) wake(); });
+// Fit above the on-screen keyboard instead of hiding behind it.
+window.visualViewport?.addEventListener('resize', () => { document.body.style.height = `${visualViewport.height}px`; scrollTo(0, 0); });
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault());
+
+if (!seat) joinForm();

@@ -1,0 +1,17 @@
+{
+  "name": "rumpus",
+  "version": "1.0.0",
+  "description": "A living-room party game: laptop on the TV, phones as controllers.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server/index.js",
+    "bots": "node scripts/bots.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.0"
+  }
+}

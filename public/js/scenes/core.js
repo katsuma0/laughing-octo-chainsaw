@@ -61,7 +61,7 @@ export default {
       const want = Math.max(0, (max || 8) - spots.size);
       for (let i = empties.length; i < want; i++) seats.append(h('div.empty', h('i')));
       for (let i = want; i < empties.length; i++) empties[i].remove();
-      const on = players.filter((p) => p.on).length;
+      const on = players.filter((p) => p.here).length;
       const vip = players.find((p) => p.vip);
       status.textContent = on < (min || 2) ? (on ? 'One more player and you can start' : 'Up to 8 players. Grab your phone.') : `${vip?.name}, pick a game on your phone`;
       pings();
@@ -102,7 +102,8 @@ export default {
     let page = null;
     let tiles = new Map();
     const start = () => tv.send({ t: 'cmd', c: 'start' });
-    const choose = (i) => tv.send({ t: 'cmd', c: 'pick', i });
+    let aim = null; // where our own presses are heading, so an older echo can't drag us back
+    const choose = (i) => { if (i !== pick) show(i); aim = i; tv.send({ t: 'cmd', c: 'pick', i }); };
 
     function turn(group, delay) {
       const old = book.firstElementChild;
@@ -124,7 +125,7 @@ export default {
       pick = i;
       const g = tv.games[i];
       if (g.group !== page) { turn(g.group, delay); if (!quiet) tv.sfx.whoosh(); }
-      const on = tv.players.filter((p) => p.on).length;
+      const on = tv.players.filter((p) => p.here).length;
       for (const [j, t] of tiles) t.classList.toggle('on', j === i);
       const long = Math.max(...g.name.split(/[ -]/).map((w) => w.length));
       side.replaceChildren(
@@ -137,7 +138,11 @@ export default {
     return {
       el,
       enter(delay) { show(pick, { quiet: true, delay }); tabs.forEach((t, i) => rise(t, delay + i * 50, '-4rem')); [...side.children].forEach((c, k) => rise(c, delay + 250 + k * 60)); },
-      update(s, p) { if ('pick' in p) show(p.pick); },
+      update(s, p) {
+        if (!('pick' in p)) return;
+        if (aim !== null) { if (p.pick === aim) aim = null; return; }
+        if (p.pick !== pick) show(p.pick);
+      },
       room() { show(pick, { quiet: true }); },
       key(k) {
         const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[k];
@@ -172,7 +177,7 @@ export default {
     const title = chars(d.title || '');
     title.style.fontSize = fit('x'.repeat(Math.max(...(d.title || '').split(' ').map((w) => w.length))), [[10, '17rem'], [99, '14rem']]);
     const sub = d.sub && h('p', d.sub);
-    const f = d.face && h('div.f', face(tv, d.face, 'happy'));
+    const f = d.face && h('div.f', face(tv, d.face, d.doze ? 'doze' : 'happy'), d.doze && ['z', 'z', 'z'].map((z, i) => h('b.zed', { style: { '--i': i } }, z)));
     return { el: h(`div${d.crowd ? '.low' : ''}`, f, title, sub), noPeek: !d.crowd, enter(t) { if (f) pop(f, t); popChars(title, t + 80); if (sub) rise(sub, t + 420, '3rem'); tv.sfx.thud(); } };
   },
 

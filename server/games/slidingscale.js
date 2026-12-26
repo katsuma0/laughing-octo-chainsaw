@@ -6,7 +6,7 @@ export default {
   how: ['You get two opposites and a secret spot between them.', 'Write a clue that belongs exactly there.', 'Everyone slides to where they think it goes.'],
 
   async play(g) {
-    const laps = g.n < 5 ? 2 : 1;
+    const laps = g.n < 3 ? 3 : g.n < 5 ? 2 : 1;
     for (let lap = 0; lap < laps; lap++) {
       const cards = new Map(g.deal('scales', g.n).map((ends, i) => [g.players[i].id, { ends, at: 6 + Math.round(Math.random() * 88) }]));
       const said = await g.ask({

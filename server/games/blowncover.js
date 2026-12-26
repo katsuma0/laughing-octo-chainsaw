@@ -27,7 +27,7 @@ async function mission(g, place, spy, i) {
   const name = (id) => g.players.find((p) => p.id === id)?.name;
   const tips = g.deal('openers', 12);
   const ms = Math.min(240, 60 + 25 * g.n) * 1000;
-  const need = () => Math.floor(g.players.filter((p) => p.connected).length / 2) + 1;
+  const need = () => Math.floor(g.players.filter((p) => g.about(p)).length / 2) + 1;
   const ready = new Set();
   let asker = shuffle(g.players.filter((p) => p.connected))[0] || g.players[0];
   let from = null; // whoever asked last can't be asked straight back
@@ -57,9 +57,10 @@ async function mission(g, place, spy, i) {
         if (ready.size >= need()) stop();
       } else if (p === spy && places.includes(v?.place)) { guess = v.place; stop(); }
     },
-    onPeople(stop) {
-      // Don't leave everyone waiting on somebody who has wandered off.
-      if (!asker.connected) { asker = g.players.find((p) => p.connected && p !== from) || asker; g.room.patchStage(stage()); tellAll(); }
+    every: 500,
+    tick(dt, stop) {
+      // Phones doze off while people talk, and that's fine. Somebody who has wandered off loses their go.
+      if (!g.about(asker, 25_000)) { asker = g.players.find((p) => p.connected && p !== from) || asker; g.room.patchStage(stage()); tellAll(); }
       if (ready.size && ready.size >= need()) stop();
     },
   });

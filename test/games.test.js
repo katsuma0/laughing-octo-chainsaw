@@ -14,9 +14,15 @@ describe('every game, start to podium', { concurrency: true }, () => {
         tv.cmd('menu');
         await until(() => tv.stage.scene === 'menu', 5000, 'menu');
         tv.cmd('start', { i });
-        await until(() => tv.stage.scene === 'podium', 60_000, 'podium');
-        await until(() => bots.every((b) => b.pads.at(-1) === 'over'), 5000, 'phones to finish');
-        assert.ok(tv.players.some((p) => p.score > 0), 'somebody scored');
+        // Bots guess at random, so once in a while a small room really does score nothing. Play again if so.
+        for (let go = 1; ; go++) {
+          await until(() => tv.stage.scene === 'podium', 60_000, 'podium');
+          await until(() => bots.every((b) => b.pads.at(-1) === 'over'), 5000, 'phones to finish');
+          if (tv.players.some((p) => p.score > 0)) break;
+          assert.ok(go < 4, 'nobody ever scores');
+          tv.cmd('again');
+          await until(() => tv.stage.scene !== 'podium', 5000, 'another go');
+        }
         assert.ok(tv.players.every((p) => Number.isInteger(p.score) && p.score >= 0));
         assert.ok(tv.players.some((p) => p.crowns === 1));
         end();

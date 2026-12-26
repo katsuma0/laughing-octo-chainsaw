@@ -2,6 +2,7 @@ import { h, anim, num, calm, SPRING } from './dom.js';
 import { Link } from './net.js';
 import { avatar } from './avatars.js';
 import { PADS } from './pads.js';
+import { stayAwake, stir, relax } from './awake.js';
 
 const $ = (s) => document.querySelector(s);
 const root = $('#pad');
@@ -63,7 +64,7 @@ function receive(m) {
       asking = null;
       if (location.pathname.slice(1).toUpperCase() !== m.code) history.replaceState(null, '', `/${m.code}`);
       hideVeil();
-      wake();
+      stayAwake();
       break;
     case 'nojoin':
       asking = null;
@@ -72,15 +73,16 @@ function receive(m) {
       joinForm(m.text);
       break;
     case 'room': phone.room = m; drawHeader(); pad?.view.room?.(); break;
-    case 'pad': setPad(m); break;
+    case 'pad': stir(); setPad(m); break;
     case 'fb': pad?.view.fb?.(m); break;
     case 'pick': pad?.view.pick?.(m.i); break;
     case 'nope': nope(m.text); pad?.view.refused?.(); break;
     case 'pause': paused(m.on, m.left); break;
     case 'tv': if (m.on) hideVeil(); else showVeil('TV went quiet', 'Waiting for the laptop to come back'); break;
-    case 'replaced': link.stop(); showVeil('Moved', "You're playing in another tab"); break;
+    case 'replaced': link.stop(); relax(); showVeil('Moved', "You're playing in another tab"); break;
     case 'bye':
       seat = null; store.set('seat', null); phone.id = null; pad = null;
+      relax();
       joinForm('You left the room.');
       break;
   }
@@ -111,6 +113,7 @@ function joinForm(note) {
       asking = { t: 'join', code: c, name, token: old?.code === c ? old.token : undefined };
       link.send(asking); // if the line isn't up yet, it goes the moment it is
       go.textContent = 'Joining';
+      stayAwake();
       nameIn.blur();
     },
   }, h('label', { htmlFor: 'code', class: known ? 'known' : '' }, 'Room code', codeIn), h('label', { htmlFor: 'name' }, 'Name', nameIn), go);
@@ -253,9 +256,10 @@ export function nope(text) {
   nopeTimer = setTimeout(() => el.remove(), 2600);
 }
 
-// Keep the screen on where the browser allows it (needs https, so mostly when hosted online).
-async function wake() { try { await navigator.wakeLock?.request('screen'); } catch {} }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && phone.id) wake(); });
+// Every tap is a chance to keep the screen on, in case the last attempt was turned down.
+const keepOn = () => { if (phone.id) stayAwake(); };
+for (const kind of ['touchend', 'click', 'keydown']) addEventListener(kind, keepOn, { capture: true, passive: true });
+document.addEventListener('visibilitychange', keepOn);
 // Fit above the on-screen keyboard instead of hiding behind it.
 const squeeze = () => {
   document.body.style.height = `${visualViewport.height}px`;

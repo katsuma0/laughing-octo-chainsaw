@@ -10,6 +10,7 @@ const CODE_LETTERS = 'BCDFGHJKLMNPRSTVWXZ'; // no vowels, so no accidental words
 const HEARTBEAT = 2000;
 const DEAD_AFTER = 9000;
 const AWAY = 3 * 60_000; // a phone that locks itself keeps its seat this long
+const NAP = 60_000; // and still counts as here for this long
 
 const token = () => crypto.randomBytes(12).toString('base64url');
 const send = (ws, msg) => { if (ws && ws.readyState === 1) ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
@@ -124,6 +125,8 @@ class Room {
   get list() { return [...this.players.values()]; }
   get connected() { return this.list.filter((p) => p.connected); }
   get vip() { return this.connected[0] || null; }
+  /** Everybody in the room, counting phones that have only just dozed off. */
+  get around() { return this.list.filter((p) => p.connected || Date.now() - p.leftAt < NAP); }
 
   async attachHost(ws, m) {
     if (this.host && this.host !== ws) { send(this.host, { t: 'replaced' }); this.host.room = null; this.host.close(); }
@@ -221,11 +224,13 @@ class Room {
   sweep(now) {
     if (this.game) return;
     for (const p of this.list) if (!p.connected && now - p.leftAt > AWAY) this.remove(p);
+    if (this.around.length !== this.counted) this.peopleChanged();
     if (this.host && this.beats++ % 3 === 0) this.findAddress().catch(() => {});
   }
 
   remove(p) {
     this.players.delete(p.id);
+    p.left = true;
     if (p.ws) { p.send({ t: 'bye' }); p.ws.room = null; p.ws.player = null; p.ws.close(); }
     p.connected = false;
     p.ws = null;
@@ -244,10 +249,12 @@ class Room {
 
   sendRoom() {
     const vip = this.vip;
+    const { around } = this;
+    this.counted = around.length;
     const msg = {
       t: 'room', code: this.code, min: MIN_PLAYERS, max: MAX_PLAYERS,
       players: this.list.map((p) => ({
-        id: p.id, name: p.name, avatar: p.avatar, on: p.connected,
+        id: p.id, name: p.name, avatar: p.avatar, on: p.connected, here: around.includes(p),
         vip: p === vip, score: p.score, crowns: p.crowns,
       })),
     };
@@ -315,7 +322,7 @@ class Room {
   }
 
   toMenu() {
-    if (this.connected.length < MIN_PLAYERS) return;
+    if (this.around.length < MIN_PLAYERS) return;
     this.mode = 'menu';
     this.setStage({ scene: 'menu', bg: 'ink', pick: this.pick });
     this.refreshPads();
@@ -323,7 +330,8 @@ class Room {
 
   refreshPads() {
     const vip = this.vip;
-    const enough = this.connected.length >= MIN_PLAYERS;
+    const count = this.around.length;
+    const enough = count >= MIN_PLAYERS;
     if (this.mode === 'menu' && !enough) { this.toLobby(); return; }
     for (const p of this.players.values()) {
       const boss = p === vip;
@@ -331,7 +339,7 @@ class Room {
       if (this.mode === 'lobby') pad = { type: 'lobby', bg: 'green', boss, enough };
       else if (this.mode === 'menu') {
         pad = boss
-          ? { type: 'menu', bg: 'ink', games: gameCards, pick: this.pick, count: this.connected.length }
+          ? { type: 'menu', bg: 'ink', games: gameCards, pick: this.pick, count }
           : { type: 'wait', bg: 'ink', title: `${vip?.name} is picking a game`, text: 'Shout your suggestions.' };
       } else if (this.mode === 'over') {
         pad = { type: 'over', bg: this.stage.bg, boss, vip: vip?.name, place: this.places?.get(p.id) || 0, score: p.score };
@@ -380,7 +388,7 @@ class Room {
       }
       case 'surprise': {
         // Something that suits this many people, preferably something new tonight.
-        const fits = [...GAMES.keys()].filter((i) => GAMES[i].min <= this.connected.length && i !== this.pick);
+        const fits = [...GAMES.keys()].filter((i) => GAMES[i].min <= this.around.length && i !== this.pick);
         const fresh = fits.filter((i) => !this.played.has(i));
         const from = fresh.length ? fresh : fits;
         if (from.length) this.command({ c: 'pick', i: from[crypto.randomInt(from.length)] });
@@ -417,7 +425,7 @@ class Room {
   async startGame(i) {
     const def = GAMES[i];
     if (this.game || !def) return;
-    if (this.connected.length < def.min) {
+    if (this.around.length < def.min) {
       this.toHost({ t: 'fx', k: 'need', n: def.min });
       this.vip?.send({ t: 'nope', text: `${def.name} needs ${def.min} players.` });
       return;
@@ -448,7 +456,7 @@ class Room {
       this.places = game.places();
       this.refreshPads();
       this.sendRoom();
-    } else if (this.connected.length >= MIN_PLAYERS) this.toMenu();
+    } else if (this.around.length >= MIN_PLAYERS) this.toMenu();
     else this.toLobby();
   }
 

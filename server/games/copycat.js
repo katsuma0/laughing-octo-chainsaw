@@ -9,7 +9,7 @@ export default {
     const laps = g.n < 5 ? 2 : 1;
     const seats = Array.from({ length: laps }, () => shuffle(g.players)).flat();
     for (const [i, p] of seats.entries()) {
-      if (!p.connected) continue;
+      if (!(await g.here(p))) continue;
       await round(g, p, `cat${i}`);
       if (i === Math.ceil(seats.length / 2) - 1) await g.scores(5000);
     }

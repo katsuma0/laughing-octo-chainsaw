@@ -36,7 +36,7 @@ export function goodInk(list, room = NUMS) {
 }
 
 async function turn(g, artist) {
-  if (!artist.connected) return;
+  if (!(await g.here(artist))) return;
   const words = g.deal('drawWords', 3);
   const pick = await g.ask({
     tv: { scene: 'card', title: `${artist.name} is up`, sub: 'Picking a word', face: artist.id },

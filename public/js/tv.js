@@ -260,7 +260,7 @@ addEventListener('keydown', (e) => {
 
 // ---------------------------------------------------------------- opening screen
 const splash = $('#splash');
-const go = h('button.cta', { onclick: begin }, 'Open the room');
+const go = h('button.cta', { onclick: begin }, sessionStorage.getItem('rumpus-host') ? 'Carry on' : 'Open the room');
 splash.append(
   h('div.cast', ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => h('div', { style: { '--i': i } }, avatar(i, i % 3 ? 'idle' : 'happy')))),
   h('h1.word', ...[...'RUMPUS'].map((c, i) => h('span', { style: { '--i': i } }, c))),

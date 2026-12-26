@@ -32,6 +32,8 @@ export async function host(table = {}) {
     if (m.t === 'room') tv.players = m.players;
     if (m.t === 'stage') { tv.stage = m; tv.stages.push(m.scene); if (m.pic) table.word = m.pic; }
     if (m.t === 'patch') Object.assign(tv.stage, m.d);
+    if (m.t === 'done') tv.stage.done = m.ids;
+    if (m.t === 'closed') tv.stage.open = false;
     if (m.t === 'pause') tv.paused = m.on;
   });
   await new Promise((r) => ws.once('open', r));

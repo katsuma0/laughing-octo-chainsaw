@@ -104,7 +104,7 @@ export function bot(url, code, name, { pace = 1500, onPad, table = {} } = {}) {
     else if (m.t === 'fb') b.fb?.(m);
     else if (m.t === 'nope') b.nope?.();
     else if (m.t === 'pad' && m.key !== key) {
-      key = m.key;
+      key = b.key = m.key;
       timers.forEach(clearTimeout);
       timers = [];
       b.fb = b.nope = null;

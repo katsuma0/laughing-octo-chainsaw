@@ -9,7 +9,7 @@ export default {
     const laps = g.n < 4 ? 2 : 1;
     const seats = Array.from({ length: laps }, () => shuffle(g.players)).flat();
     for (const [i, boss] of seats.entries()) {
-      if (!boss.connected) continue;
+      if (!(await g.here(boss))) continue;
       const last = i === seats.length - 1;
       if (last) await g.card('Last one', 'Points are doubled', 2600);
       await round(g, boss, `rank${i}`, last ? 2 : 1);

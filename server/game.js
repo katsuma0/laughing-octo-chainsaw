@@ -3,6 +3,8 @@ import { DECKS } from './content/index.js';
 
 const SPEED = Number(process.env.RUMPUS_SPEED) || 1; // tests run the clock faster
 const GRACE = 900; // phones auto-send at zero; allow for the trip
+const HOLD = 10_000; // how long everyone waits for a phone that has just dropped off
+const DOZE = 60_000; // gone longer than this and the game carries on without them
 const CARD = { pink: 'ink', gold: 'pink', green: 'gold' }; // title cards flash up on another colour
 
 export class Abort extends Error {}
@@ -24,6 +26,7 @@ export class Game {
     this.input = null;
     this.current = null;
     this.dead = false;
+    this.since = 0; // when the game last came back from a pause
   }
 
   // ---------------------------------------------------------------- lifecycle
@@ -45,9 +48,12 @@ export class Game {
 
   resume() {
     const c = this.current;
-    if (!c || c.timer) return;
-    c.at = Date.now();
-    c.timer = setTimeout(c.end, Math.max(0, c.left));
+    this.since = Date.now();
+    if (c && !c.timer) {
+      c.at = this.since;
+      c.timer = setTimeout(c.end, Math.max(0, c.left));
+    }
+    this.onPeople?.();
   }
 
   skip() { this.current?.end(); }
@@ -64,6 +70,31 @@ export class Game {
   }
 
   peopleChanged() { this.onPeople?.(); }
+
+  /** Phones lock themselves and Wi-Fi hiccups, so somebody who dropped off a moment ago still counts as here. */
+  about(p, ms = DOZE) {
+    return p.connected || (!p.left && Date.now() - Math.max(p.leftAt, this.since) < ms / SPEED);
+  }
+
+  /** How much longer to hold things up for this person, given when we started needing them. */
+  patience(p, from = 0) {
+    if (p.connected || !this.about(p)) return 0;
+    return Math.max(0, HOLD / SPEED - (Date.now() - Math.max(p.leftAt, this.since, from)));
+  }
+
+  /** It's this person's turn. If their phone has dozed off, nudge them and give them a moment. Says if they made it. */
+  async here(p) {
+    const hold = this.patience(p, Date.now());
+    if (!hold) return p.connected;
+    this.room.setStage({ bg: CARD[this.bg], game: this.def.id, scene: 'card', title: `Wake up, ${p.name}`, sub: 'Unlock your phone, it’s your turn', face: p.id, doze: true });
+    this.pads((q) => ({ type: 'wait', title: q === p ? 'You’re up' : `Waiting for ${p.name}` }));
+    const wait = this.sleep(hold * SPEED);
+    const { end } = this.current;
+    this.onPeople = () => { if (p.connected || p.left) end(); };
+    try { await wait; } finally { this.onPeople = null; }
+    return p.connected;
+  }
+
   replay(ws) { this.onReplay?.(ws); }
 
   receive(p, m) {
@@ -113,10 +144,17 @@ export class Game {
     const ids = new Set(who.map((p) => p.id));
     if (tv) this.room.setStage({ bg: this.bg, game: this.def.id, ...tv }, { ms, timer: clock, open: true, who: [...ids] });
     this.pads((p) => (ids.has(p.id) ? pad(p) : others?.(p)), ms);
+    const from = Date.now();
     let resolveEarly = null;
+    let later = null;
+    // Everyone's in? Phones that have only just dropped off get a little while to come back first.
     const check = () => {
-      if (!early || !answers.size) return;
-      if (who.every((p) => answers.has(p.id) || !p.connected)) resolveEarly?.();
+      clearTimeout(later);
+      if (!early || !answers.size || this.room.paused) return;
+      const out = who.filter((p) => !answers.has(p.id));
+      if (out.some((p) => p.connected)) return;
+      const hold = Math.max(0, ...out.map((p) => this.patience(p, from)));
+      if (hold) later = setTimeout(check, hold + 5); else resolveEarly?.();
     };
     const lock = (p, value) => {
       answers.set(p.id, value);
@@ -140,7 +178,7 @@ export class Game {
     const ticker = tick && setInterval(() => {
       if (!this.room.paused) tick(this.room.leftOf(this.room.stage.endsAt || endsAt));
     }, 100);
-    try { await wait; } finally { clearInterval(ticker); this.input = null; this.onPeople = null; }
+    try { await wait; } finally { clearInterval(ticker); clearTimeout(later); this.input = null; this.onPeople = null; }
     this.room.closeStage();
     await this.sleep(650);
     return answers;

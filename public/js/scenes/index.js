@@ -3,5 +3,6 @@ import words from './words.js';
 import quiz from './quiz.js';
 import draw from './draw.js';
 import thumbs from './thumbs.js';
+import passing from './passing.js';
 
-export const SCENES = { ...core, ...words, ...quiz, ...draw, ...thumbs };
+export const SCENES = { ...core, ...words, ...quiz, ...draw, ...thumbs, ...passing };

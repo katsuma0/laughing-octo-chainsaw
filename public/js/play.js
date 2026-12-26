@@ -132,7 +132,7 @@ function setPad(m) {
   hideVeil();
   if (pad && pad.key === m.key) { // we dropped out for a moment and the game is still waiting on us
     setClock(m);
-    if (pad.view.resync) pad.view.resync(); else sent.forEach((x) => link.send(x));
+    if (pad.view.resync) pad.view.resync(m); else sent.forEach((x) => link.send(x));
     return;
   }
   pad?.view.destroy?.();

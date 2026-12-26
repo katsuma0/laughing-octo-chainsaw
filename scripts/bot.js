@@ -1,4 +1,6 @@
 import WebSocket from 'ws';
+import { LISTS } from '../server/lists.js';
+import { fitting } from '../server/words.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const LINES = ['a damp sandwich', 'my uncle', 'forty geese', 'a polite ghost', 'soup', 'the moon', 'seven spoons', 'a tiny hat', 'regret', 'cheese', 'pizza', 'dog'];
@@ -14,12 +16,30 @@ export function bot(url, code, name, { pace = 1500, onPad, table = {} } = {}) {
   b.send = send;
   let timers = [];
   let key = null;
+  let hot = null;
+  let last = null;
+  const answer = (p) => {
+    if (p.letters) return pick(fitting(p.letters).filter((w) => w.length < 10));
+    const list = LISTS.find((l) => l.ask === (p.title && LISTS.some((x) => x.ask === p.title) ? p.title : p.prompts?.[0]));
+    return list && Math.random() < 0.85 ? pick(list.items).name : pick(LINES);
+  };
   const wait = (ms, fn) => timers.push(setTimeout(fn, ms));
   const think = () => pace * (0.4 + Math.random());
   const put = (v) => send({ t: 'in', key, v });
 
   const play = {
-    text: (p) => p.prompts.forEach((_, i) => i >= (p.start || 0) && wait(think() * (i + 1), () => put({ i, text: p.title === 'Match the room' ? pick(LINES.slice(0, 2)) : pick(LINES) }))),
+    text: (p) => p.prompts.forEach((_, i) => i >= (p.start || 0) && wait(think() * (i + 1), () => put({ i, text: p.title === 'Match the room' ? pick(LINES.slice(0, 2)) : answer(p) }))),
+    // Holding the balloon or the bomb: mostly right, sometimes wrong, sometimes frozen.
+    hot(p) {
+      const take = () => {
+        if (hot.turn !== b.id || hot.out) return;
+        const w = answer(hot);
+        wait(think() * 1.2, () => { put({ live: w.slice(0, 3) }); put({ live: w }); put({ say: w }); });
+      };
+      hot = { ...p };
+      b.poke = take;
+      take();
+    },
     choice(p) {
       const ids = (p.people || p.options.map((o) => o.id)).filter((id) => !(p.off || []).includes(id));
       wait(think(), () => put(pick(ids)));
@@ -49,7 +69,13 @@ export function bot(url, code, name, { pace = 1500, onPad, table = {} } = {}) {
     if (m.t === 'p') send({ t: 'q', n: m.n });
     else if (m.t === 'you') { b.id = m.id; b.token = m.token; }
     else if (m.t === 'nojoin') b.errors.push(m.text || m.why);
+    else if (m.t === 'fb' && hot && b.pads.at(-1) === 'hot') {
+      const mine = hot.turn;
+      Object.assign(hot, m);
+      if (m.no || (m.turn && (m.turn !== mine || m.letters))) b.poke();
+    } else if (m.t === 'nope' && b.pads.at(-1) === 'text') wait(think(), () => put({ i: 0, text: answer(last) }));
     else if (m.t === 'pad' && m.key !== key) {
+      last = m;
       key = m.key;
       timers.forEach(clearTimeout);
       timers = [];

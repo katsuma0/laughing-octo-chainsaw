@@ -7,13 +7,16 @@ import butterfingers from './butterfingers.js';
 import artfraud from './artfraud.js';
 import ballpark from './ballpark.js';
 import oddduck from './oddduck.js';
+import popquiz from './popquiz.js';
+import digdeep from './digdeep.js';
+import shortfuse from './shortfuse.js';
 
 // The menu, one page per group. Order here is order on screen.
 export const GROUPS = [
   { name: 'Have a laugh', games: [backtalk, baldfaced, artfraud] },
   { name: 'Read the room', games: [samebrain, oddduck] },
-  { name: 'Big brains', games: [knowitall, ballpark] },
-  { name: 'Quick hands', games: [wetpaint, butterfingers] },
+  { name: 'Big brains', games: [knowitall, ballpark, digdeep] },
+  { name: 'Quick hands', games: [popquiz, shortfuse, wetpaint, butterfingers] },
 ];
 
 export const GAMES = GROUPS.flatMap((g) => g.games);

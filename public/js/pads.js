@@ -118,6 +118,57 @@ export const PADS = {
     };
   },
 
+  /** Pass-it-on games. Stays put for the whole game; turns arrive as updates. */
+  hot(ph, d) {
+    const title = h('h2');
+    const letters = h('b.run');
+    const state = h('h1.state', { 'aria-live': 'assertive' });
+    const note = h('p.said');
+    const box = h('input', { type: 'text', maxLength: 28, 'aria-label': 'Your answer', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, enterKeyHint: 'send' });
+    const send = h('button.cta', 'Send');
+    const form = h('form', { onsubmit(e) { e.preventDefault(); go(); } }, box, send);
+    const el = h('div.stack.typing.hot', h('div', title, letters), h('div.center', state, note), form);
+    const mine = () => d.turn === ph.id;
+    const live = drip(70, () => { if (mine()) ph.send({ t: 'in', v: { live: box.value } }); });
+    const say = (text, near) => { note.textContent = text; note.classList.toggle('near', Boolean(near)); };
+    const go = () => {
+      const v = box.value.trim();
+      box.focus();
+      if (!v) return;
+      if (!mine()) { say(d.turn ? 'Ready. Wait for your turn' : ''); return; }
+      live.flush();
+      ph.put({ say: v });
+    };
+    box.addEventListener('input', () => { say(''); live.poke(); });
+    const draw = () => {
+      const holder = d.turn && ph.player(d.turn).name;
+      title.textContent = d.title;
+      letters.textContent = d.letters || '';
+      letters.hidden = !d.letters;
+      el.classList.toggle('mine', mine());
+      el.classList.toggle('out', Boolean(d.out));
+      form.hidden = Boolean(d.out);
+      state.textContent = d.popped ? (d.popped === ph.id ? 'That was you' : `Unlucky, ${ph.player(d.popped).name}`) : mine() ? 'Your turn' : d.out ? "You're out" : d.next === ph.id ? "You're next" : holder ? `${holder} has it` : '';
+      box.placeholder = mine() ? 'Type it' : 'Get ready';
+    };
+    draw();
+    return {
+      el, noClock: true,
+      enter: () => { if (matchMedia('(pointer: fine)').matches) box.focus(); },
+      resync(m) { Object.assign(d, m); draw(); if (mine()) live.poke(); },
+      fb(m) {
+        if (m.no) { say(m.no, true); anim(note, [{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 200); ph.buzz(40); box.select(); return; }
+        const had = mine();
+        Object.assign(d, m);
+        if (m.said?.id === ph.id) box.value = '';
+        if (mine() && !had) { ph.buzz([40, 40, 40]); say(''); if (box.value) live.poke(); }
+        else if (m.popped === ph.id) { ph.buzz(300); box.value = ''; say(''); }
+        else if (!mine()) say('');
+        draw();
+      },
+    };
+  },
+
   // ------------------------------------------------------------------ choosing
   choice(ph, d) {
     const off = new Set(d.off || []);

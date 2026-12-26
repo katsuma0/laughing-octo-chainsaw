@@ -80,6 +80,15 @@ textarea { resize: none; display: block; min-height: 96px; }
 .said { font: 400 28px/1 var(--display); min-height: 30px; }
 .said.near { color: var(--gold); }
 
+/* passing it on */
+.hot .run { font: 400 64px/1 var(--display); text-transform: uppercase; display: block; margin-top: 6px; }
+.hot .state { font-size: 40px; }
+.hot .said { font: 700 21px/1.1 var(--body); min-height: 24px; }
+.hot .said.near { color: inherit; }
+.hot .center { border-radius: 28px; padding: 16px; gap: 6px; box-shadow: inset 0 0 0 3px var(--fg); }
+.hot.mine .center { background: var(--ink); color: var(--gold); box-shadow: none; }
+.hot.mine .said { color: var(--paper); }
+
 /* choosing */
 .opts { display: grid; gap: 10px; flex: 1; align-content: start; }
 .opts.few { grid-auto-rows: minmax(66px, 150px); }

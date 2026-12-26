@@ -5,5 +5,6 @@ import { numbers } from './numbers.js';
 import { drawWords, artTitles } from './drawing.js';
 import { ducks } from './ducks.js';
 import { minds } from './minds.js';
+import { LISTS as lists } from '../lists.js';
 
-export const DECKS = { quips, finals, facts, quiz, numbers, drawWords, artTitles, ducks, minds };
+export const DECKS = { quips, finals, facts, quiz, numbers, drawWords, artTitles, ducks, minds, lists };

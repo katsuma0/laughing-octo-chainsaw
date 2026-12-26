@@ -59,6 +59,23 @@ const ART = {
       <path d="M134 60Q164 54 176 68Q168 84 136 80Z" fill="${W}"/><path d="M82 48H146V56Q146 70 132 70Q120 70 117 58H111Q108 70 96 70Q82 70 82 56Z" fill="${I}"/>
       <path d="M62 122Q88 112 116 124Q108 152 82 150Q64 146 62 122Z" fill="${W}"/></g>
     <path d="M0 158Q17 144 33 158T67 158T100 158T133 158T167 158T200 158V200H0Z" fill="${E}"/>`,
+  popquiz: `
+    <g class="m1"><path d="M92 8C132 8 156 38 156 74C156 112 122 140 100 146L108 162H78L86 146C62 140 28 112 28 74C28 38 52 8 92 8Z" fill="${G}"/>
+      <path d="M56 62Q60 36 82 28" stroke="${W}" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="76" cy="78" r="8" fill="${I}"/><circle cx="112" cy="78" r="8" fill="${I}"/><circle cx="94" cy="104" r="10" fill="${I}"/></g>
+    <path d="M93 162Q100 178 92 200" stroke="${I}" stroke-width="6" fill="none"/>
+    <g class="m2"><path d="M134 136L196 118L188 126L134 144Z" fill="${W}"/><path d="M134 136L196 118" stroke="${I}" stroke-width="7" stroke-linecap="round"/><circle cx="192" cy="120" r="8" fill="${E}"/></g>`,
+  shortfuse: `
+    <g class="m1"><path d="M116 44L128 26Q138 10 158 18" stroke="${I}" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M94 46L132 30L146 60L112 76Z" fill="${I}"/><circle cx="86" cy="122" r="70" fill="${I}"/>
+      <path d="M34 110Q40 80 66 68" stroke="${W}" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <path d="M60 104V146H82M60 104H82M60 124H78M96 146V104H108Q120 104 120 115Q120 126 108 126H96M108 126L122 146" stroke="${G}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+    <g class="m2"><path d="M168 2L173 13L185 10L180 21L190 28L178 32L180 44L170 37L160 44L161 32L149 28L159 21L154 10L166 13Z" fill="${P}"/></g>`,
+  digdeep: `
+    <path d="M0 56H200V200H0Z" fill="${I}"/><path d="M0 104H200V200H0Z" fill="${E}"/><path d="M0 56H200V66H0Z" fill="${E}"/>
+    <path d="M66 56H134V152Q134 166 120 166H80Q66 166 66 152Z" fill="${W}"/>
+    <g class="m1"><path d="M100 96C122 96 128 114 126 134C126 152 114 158 100 158C86 158 74 152 74 134C72 114 78 96 100 96Z" fill="${P}"/><circle cx="91" cy="124" r="5" fill="${I}"/><circle cx="109" cy="124" r="5" fill="${I}"/><path d="M92 138Q100 145 108 138" stroke="${I}" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M72 108Q74 84 100 84Q126 84 128 108Z" fill="${G}"/><circle cx="100" cy="96" r="7" fill="${W}"/></g>
+    <g class="m2"><path d="M150 4L158 12L132 46L124 40Z" fill="${P}"/><path d="M108 40Q118 30 130 36L136 44Q136 58 120 66Q106 58 108 40Z" fill="${I}"/></g>
+    <path d="M26 128L36 116L46 128L36 142ZM160 150L168 140L176 150L168 162Z" fill="${G}"/><circle cx="24" cy="88" r="6" fill="${P}"/><circle cx="168" cy="84" r="8" fill="${P}"/>`,
 };
 
 export const poster = (id) => svg(`<svg class="poster" viewBox="0 0 200 200" aria-hidden="true">${ART[id] || ''}</svg>`);

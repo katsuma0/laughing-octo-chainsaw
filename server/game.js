@@ -153,7 +153,7 @@ export class Game {
    */
   async open({ tv, pad, ms, clock = false, who = this.players, onInput, tick, every = 100, onPeople }) {
     this.room.setStage({ bg: this.bg, game: this.def.id, ...tv }, { ms, timer: clock, open: false, who: who.map((p) => p.id) });
-    this.pads(pad, ms);
+    if (pad !== null) this.pads(pad, clock ? ms : 0);
     const wait = this.sleep(ms);
     const { end } = this.current;
     let over = false;

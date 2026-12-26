@@ -1,6 +1,7 @@
 import { h, anim, pop, rise, drop, roll, num, gapped, fit, SPRING, SLAM } from '../dom.js';
 import { setMood } from '../avatars.js';
 import { face, who, mini, later, picture, chars, popChars } from './kit.js';
+import { framed } from './film.js';
 
 export default {
   // ------------------------------------------------------------------ Back Talk
@@ -46,20 +47,20 @@ export default {
 
   // ------------------------------------------------------------------ a wall of answers (Bald-Faced, Art Fraud, last laugh)
   lineup(tv, d) {
-    const art = d.art && picture(d.art, false);
+    const art = d.art ? picture(d.art, false) : d.still ? framed(tv, d.still, d.options.length > 6 ? 0.33 : 0.4) : null;
     const long = Math.max(...d.options.map((o) => o.text.length));
     const n = d.options.length;
     const cols = art ? (n > 4 ? 2 : 1) : n > 6 || (n > 4 && long <= 34) ? 3 : 2;
     const rows = Math.ceil(n / cols);
     const spare = rows * cols - n; // centre a short last row
-    const size = fit('x'.repeat(long), art ? [[16, n > 6 ? '4rem' : '5rem'], [999, '3.4rem']] : [[16, '5.4rem'], [34, n > 6 ? '3.8rem' : '4.4rem'], [999, n > 6 ? '3.1rem' : '3.6rem']]);
+    const size = fit('x'.repeat(long), art ? [[16, n > 6 ? '4rem' : '5rem'], [40, '3.4rem'], [999, n > 6 ? '2.9rem' : '3.4rem']] : [[16, '5.4rem'], [34, n > 6 ? '3.8rem' : '4.4rem'], [999, n > 6 ? '3.1rem' : '3.6rem']]);
     const cards = new Map(d.options.map((o, i) => [o.id, h('div.opt', { style: { 'grid-column': i === n - (cols - spare) && spare ? `${spare + 1} / span 2` : 'span 2' } }, h('div.crowd'), h('div.say', { style: { 'font-size': size } }, o.text), h('div.by'))]));
     const kick = h('p.kick', d.kicker);
     const q = !art && h('h1.q', { style: { 'font-size': fit(d.text || '', [[50, '6.2rem'], [90, '5rem'], [999, '4.4rem']]) } }, gapped(d.text || ''));
     const seen = {};
     return {
       el: h(`div${art ? '.has-art' : ''}`, art?.el, h('div.txt', kick, q, h('div.wall', { style: { '--cols': cols, '--rows': rows } }, [...cards.values()]))),
-      enter(t) { rise(kick, t); if (q) rise(q, t + 60); art?.play(); [...cards.values()].forEach((c, i) => { pop(c, t + 300 + i * 130); setTimeout(() => tv.sfx.pop(i), t + 300 + i * 130); }); },
+      enter(t) { rise(kick, t); if (q) rise(q, t + 60); art?.play?.(); [...cards.values()].forEach((c, i) => { pop(c, t + 300 + i * 130); setTimeout(() => tv.sfx.pop(i), t + 300 + i * 130); }); },
       update(s, p) {
         if (p.kicker) kick.textContent = p.kicker;
         if ('focus' in p && p.focus) for (const [id, c] of cards) { c.classList.toggle('focus', id === p.focus); c.classList.toggle('dim', id !== p.focus); if (id === p.focus) anim(c, [{ transform: 'none' }, { transform: 'scale(1.07)' }], { duration: 500, easing: SPRING }); else if (c.getAnimations().length) anim(c, [{ transform: 'none' }], 200); }

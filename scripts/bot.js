@@ -51,6 +51,18 @@ export function bot(url, code, name, { pace = 1500, onPad, table = {} } = {}) {
       const ids = (p.people || p.options.map((o) => o.id)).filter((id) => !(p.off || []).includes(id));
       wait(think(), () => put(pick(ids)));
     },
+    map: () => wait(think(), () => put({ lat: Math.random() * 110 - 45, lon: Math.random() * 340 - 170 })),
+    sort(p) {
+      let i = p.at || 0;
+      const next = () => { if (i >= p.items.length) return; put({ i, side: Math.random() < 0.8 ? p.items[i][1] : 1 - p.items[i][1] }); i++; wait(think() * 0.6, next); };
+      wait(think(), next);
+    },
+    stick() { // stroll in circles, shoving now and then
+      let a = Math.random() * 6.3;
+      const turn = (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.5);
+      const walk = () => { a += turn; put({ x: Math.cos(a) * 0.9, y: Math.sin(a) * 0.9, shove: Math.random() < 0.18 ? 1 : 0 }); wait(260, walk); };
+      wait(200, walk);
+    },
     grid: (p) => wait(think(), () => put(Math.floor(Math.random() * p.cells.length))),
     // Asks people things, gets bored and wants to vote, and once in a while takes a guess at the place.
     spy(p) {

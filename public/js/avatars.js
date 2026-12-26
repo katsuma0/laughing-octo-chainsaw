@@ -48,6 +48,8 @@ function face(c, mood) {
   let mouth;
   if (mood === 'happy') mouth = `<path d="M36 58H64Q63 74 50 74Q37 74 36 58Z" fill="${f}" stroke="${f}" stroke-width="3" stroke-linejoin="round"/><path d="M42 69Q50 63 58 69Q55 73 50 73Q45 73 42 69Z" fill="${c.fill === 'pink' ? C.gold : C.pink}"/>`;
   else if (mood === 'sad') mouth = line('M40 68Q50 57 60 68');
+  else if (mood === 'talk') mouth = `<path d="M37 57H63Q64 77 50 77Q36 77 37 57Z" fill="${f}" stroke="${f}" stroke-width="3" stroke-linejoin="round"/><path d="M42 71Q50 65 58 71Q55 75.500 50 75.500Q45 75.500 42 71Z" fill="${c.fill === 'pink' ? C.gold : C.pink}"/>`;
+  else if (mood === 'hum') mouth = line('M42 63H58');
   else {
     mouth = {
       smile: () => line('M39 60Q50 71 61 60'),

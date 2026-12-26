@@ -1,4 +1,4 @@
-import { h, anim, num, SPRING } from './dom.js';
+import { h, anim, num, calm, SPRING } from './dom.js';
 import { Link } from './net.js';
 import { avatar } from './avatars.js';
 import { PADS } from './pads.js';
@@ -121,11 +121,44 @@ function joinForm(note) {
 }
 
 // ---------------------------------------------------------------- pads
+const COLOURS = { green: '#0B6E58', pink: '#FF7BAC', gold: '#FFB31A', ink: '#2A1133', paper: '#FFF6E9' };
+const surface = () => document.body.className.match(/on-(\w+)/)[1];
+let tap = { x: 38, y: 32, at: -1e9 };
+addEventListener('pointerdown', (e) => { tap = { x: e.clientX, y: e.clientY, at: performance.now() }; }, { capture: true, passive: true });
+
+/** Change the background. The new colour pours out of wherever you just tapped, or out of your own face. */
 function setBg(bg) {
-  if (!bg) return;
+  const was = surface();
+  if (!bg || bg === was) return;
   document.body.className = document.body.className.replace(/on-\w+/, `on-${bg}`);
-  const c = { green: '#0B6E58', pink: '#FF7BAC', gold: '#FFB31A', ink: '#2A1133', paper: '#FFF6E9' }[bg];
-  $('meta[name=theme-color]').content = c;
+  $('meta[name=theme-color]').content = COLOURS[bg];
+  if (calm) return;
+  document.querySelector('.flood')?.remove();
+  const from = performance.now() - tap.at < 1500 ? tap : { x: 38, y: 32 };
+  const at = `at ${from.x}px ${from.y}px`;
+  const flood = h('div.flood');
+  document.body.style.backgroundColor = COLOURS[was];
+  document.body.prepend(flood);
+  anim(flood, [{ clipPath: `circle(0px ${at})` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px ${at})` }], { duration: 420, easing: 'cubic-bezier(.4,0,.3,1)' })
+    .onfinish = () => { flood.remove(); if (!document.querySelector('.flood')) document.body.style.backgroundColor = ''; };
+}
+
+/** Old controls lift away as the new ones spring up. The new ones work from the first instant. */
+function swap(el, type, was) {
+  const old = root.firstElementChild;
+  document.querySelector('.ghost')?.remove();
+  if (old && !calm) {
+    const box = root.getBoundingClientRect();
+    const ghost = h('div.ghost', { class: `${root.className} on-${was}`, style: { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` } }, old);
+    ghost.inert = true;
+    document.body.append(ghost);
+    anim(ghost, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-34px) scale(.96)', opacity: 0 }], { duration: 170, easing: 'cubic-bezier(.4,0,.8,.4)' }).onfinish = () => ghost.remove();
+  }
+  root.className = `p-${type}`;
+  root.replaceChildren(el);
+  root.scrollTop = 0;
+  anim(el, [{ transform: 'translateY(46px)' }, { transform: 'none' }], { duration: 460, easing: SPRING, fill: 'backwards' });
+  anim(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 130, fill: 'backwards' });
 }
 
 function setPad(m) {
@@ -137,15 +170,13 @@ function setPad(m) {
   }
   pad?.view.destroy?.();
   sent = [];
+  const was = surface();
   setBg(m.bg);
   header.hidden = false;
   drawHeader();
   const view = (PADS[m.type] || PADS.wait)(phone, m);
   pad = { key: m.key, view };
-  root.className = `p-${m.type}`;
-  root.replaceChildren(view.el);
-  root.scrollTop = 0;
-  anim(view.el, [{ transform: 'translateY(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220);
+  swap(view.el, m.type, was);
   view.enter?.();
   setClock(m);
 }

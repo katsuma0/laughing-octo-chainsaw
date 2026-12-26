@@ -159,9 +159,11 @@ body:not(.crowded) .s-duel .pair { translate: 0 9rem; }
 .s-lineup .true { background: var(--green); color: var(--paper); }
 .pts { position: absolute; right: -1rem; bottom: -2.4rem; font: 400 3.6rem/1 var(--display); background: var(--ink); color: var(--paper); padding: .9rem 2rem 1.2rem; border-radius: 99rem; z-index: 2; }
 .s-lineup.has-art { padding: 5rem 7rem 24rem; gap: 4rem; }
-.s-lineup.has-art .art { width: 72rem; height: 72rem; }
+.s-lineup.has-art .art:not(.frame) { width: 72rem; height: 72rem; }
 .s-lineup.has-art .txt { gap: 5rem; }
 .s-lineup.has-art .wall { row-gap: 4rem; }
+.s-lineup.has-art .opt { padding-block: .8rem; }
+.s-lineup.has-art .pts { bottom: auto; top: -2.4rem; }
 .s-lineup.has-art .kick { font: 400 6rem/1 var(--display); }
 /* Leave room for the crowd, then settle into it once they've gone. */
 .s-lineup > *, .s-quiz > *, .s-clues > * { transition: translate .6s var(--out); }
@@ -657,6 +659,151 @@ body.crowded .s-chain.whole :is(.wire, .strip) { translate: 0 6rem; }
 .trial .agents { translate: 0 -22rem; scale: var(--k); }
 body.crowded .s-spy .agents { translate: 0 40rem; }
 body.crowded .s-spy .count { visibility: hidden; }
+
+/* ---------------------------------------------------------------- Far Flung */
+.s-atlas { padding: 0; }
+.world { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pins { position: absolute; inset: 0; }
+.pins > * { position: absolute; width: 0; height: 0; }
+.stuck .f { position: absolute; left: -5rem; bottom: 4rem; width: 10rem; height: 10rem; }
+.stuck i { position: absolute; left: -.5rem; bottom: 0; width: 1rem; height: 6rem; background: var(--ink); border-radius: 0 0 1rem 1rem; }
+.goal { z-index: 2; }
+.goal svg { position: absolute; left: -1.5rem; bottom: -.4rem; width: 11rem; height: 25rem; }
+.find { position: absolute; left: 6rem; top: 5rem; max-width: 158rem; background: var(--ink); color: var(--paper); border-radius: 3.6rem; padding: 2rem 4.6rem 3rem; text-align: left; }
+.find p { color: var(--gold); font-weight: 700; font-size: 3.6rem; }
+.s-atlas .ranks { position: absolute; right: 4rem; bottom: 4rem; width: 58rem; display: grid; gap: 1.1rem; }
+.s-atlas .row { display: grid; grid-template-columns: minmax(0, 1fr) auto 11.5rem; align-items: center; gap: 1.6rem; background: var(--ink); color: var(--paper); border-radius: 99rem; padding: .7rem 2.8rem .7rem 1rem; font-size: 3rem; white-space: nowrap; }
+.s-atlas .row .f { width: 6.8rem; height: 6.8rem; }
+.s-atlas .row b { font: 400 3.6rem/1 var(--display); text-align: right; color: var(--gold); }
+
+/* ---------------------------------------------------------------- Elbow Room */
+.s-arena { padding: 0; }
+.s-arena .kick { position: absolute; left: 6rem; top: 4.4rem; margin: 0; }
+.pitch { position: absolute; left: 50%; top: 50%; width: 192rem; height: 108rem; margin: -54rem 0 0 -96rem; }
+.biscuit { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.biscuit .side { fill: var(--ink); }
+.biscuit .top { fill: var(--gold); stroke: var(--ink); stroke-width: 1; }
+.biscuit .dots { fill: url(#holes); }
+.ice .biscuit .top { fill: var(--paper); }
+.ice .biscuit .dots { fill: url(#glints); }
+.bod, .crumb, .diadem, .flake, .bam { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.bod .shade { position: absolute; left: -4.6rem; top: 3.8rem; width: 9.2rem; height: 3rem; border-radius: 50%; background: var(--ink); }
+.bod .in { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.bod .f { position: absolute; left: -6.1rem; top: -7.6rem; width: 12.2rem; height: 12.2rem; }
+.bod.go .f { animation: waddle .3s infinite alternate ease-in-out; }
+@keyframes waddle { from { transform: rotate(-7deg) translateY(0); } to { transform: rotate(7deg) translateY(-.8rem); } }
+.bod .trot s { position: absolute; top: 2.6rem; width: 1.5rem; height: 3.4rem; background: var(--ink); border-radius: 0 0 1rem 1rem; }
+.bod .trot s:first-child { left: -2.6rem; }
+.bod .trot s:last-child { left: 1.1rem; }
+.bod.go .trot s { animation: step .15s infinite alternate; }
+.bod.go .trot s:last-child { animation-direction: alternate-reverse; }
+@keyframes step { to { transform: translateY(-1.7rem); } }
+.arm { position: absolute; left: 0; top: -1rem; width: 0; height: 0; }
+.arm b { position: absolute; left: 3.4rem; top: -1.9rem; width: 3.8rem; height: 3.8rem; border-radius: 1.4rem; background: var(--paper); border: .55rem solid var(--ink); transition: transform .12s; }
+.arm::before { content: ''; position: absolute; left: 2rem; top: -.7rem; width: 3rem; height: 1.4rem; background: var(--ink); transform-origin: 0 50%; transition: transform .12s; }
+.dash .arm b { transform: translateX(5rem) scale(1.35); }
+.dash .arm::before { transform: scaleX(2.6); }
+.bod > span { position: absolute; left: 0; top: 7.4rem; transform: translateX(-50%) scale(0); background: var(--ink); color: var(--paper); font-weight: 700; font-size: 2.3rem; line-height: 1; padding: .7rem 1.3rem .9rem; border-radius: 99rem; white-space: nowrap; transition: transform .2s; }
+.bod.named > span { transform: translateX(-50%); }
+.bod.down :is(.shade, .arm) { display: none; }
+.bod.safe .skin { stroke: var(--pink); }
+.crumb > svg { position: absolute; left: -2.2rem; top: -2.2rem; width: 4.4rem; height: 4.4rem; --c: var(--paper); }
+.crumb.gold > svg { left: -3.4rem; top: -3.4rem; width: 6.8rem; height: 6.8rem; --c: var(--pink); }
+.diadem > svg { position: absolute; left: -4.4rem; top: -3.4rem; width: 8.8rem; height: 7rem; }
+.diadem.free > svg { animation: waddle .5s infinite alternate ease-in-out; }
+.flake b { position: absolute; width: 2.4rem; height: 1.8rem; background: var(--gold); border: .4rem solid var(--ink); border-radius: .6rem; }
+.ice .flake b { background: var(--paper); }
+.bam { z-index: 400; }
+.bam::before { content: ''; position: absolute; left: -7rem; top: -7rem; width: 14rem; height: 14rem; border: 1.2rem solid var(--paper); border-radius: 50%; }
+.shout { position: absolute; z-index: 500; left: 50%; top: 46%; margin: 0; transform: translate(-50%, -50%) scale(0); background: var(--ink); color: var(--paper); font-size: 13rem; line-height: 1; padding: 2.4rem 5.4rem 4rem; border-radius: 5rem; white-space: nowrap; }
+.shout.win { font-size: 10rem; top: 20%; }
+.pegs { position: absolute; left: 0; right: 0; bottom: 2rem; display: flex; justify-content: center; gap: 1.6rem; z-index: 450; }
+.chip { display: flex; align-items: center; gap: 1.1rem; background: var(--ink); color: var(--paper); border-radius: 99rem; padding: .6rem 2.4rem .6rem .8rem; min-width: 17rem; }
+.chip .f { width: 7.6rem; height: 7.6rem; }
+.chip > b { font: 400 4.2rem/1 var(--display); display: flex; gap: .7rem; padding-bottom: .4rem; }
+.chip > b i { width: 2.4rem; height: 2.4rem; margin-top: .4rem; border-radius: 50%; border: .5rem solid var(--gold); }
+.chip > b i.on { background: var(--gold); }
+.chip.out { background: none; box-shadow: inset 0 0 0 .5rem var(--ink); }
+
+/* ---------------------------------------------------------------- puppet scenes */
+.diorama { position: absolute; inset: 0; overflow: hidden; }
+.diorama .set { position: absolute; inset: 0; width: 100%; height: 100%; }
+.boards { position: absolute; left: 50%; bottom: 0; width: 192rem; height: 108rem; margin-left: -96rem; }
+.thing { position: absolute; }
+.thing svg, .held svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.actor { position: absolute; bottom: calc(14rem + var(--up)); width: 0; height: 0; }
+.puppet { position: absolute; left: 0; bottom: 0; width: 0; height: 0; scale: var(--s); rotate: var(--lean); }
+.puppet .f { position: absolute; left: -14rem; bottom: 4.4rem; width: 28rem; height: 28rem; transform-origin: 50% 90%; }
+.puppet .f svg { overflow: visible; }
+.leg { position: absolute; left: -10rem; bottom: -3.4rem; width: 20rem; height: 20rem; overflow: visible; }
+.left .leg { scale: -1 1; }
+.limb { position: absolute; bottom: 1.4rem; width: 20rem; height: 20rem; overflow: visible; transform-origin: 15% 15%; }
+.limb.r { left: 7rem; }
+.limb.l { left: -27rem; transform-origin: 85% 15%; }
+.held { position: absolute; left: 13rem; bottom: 6rem; width: 19rem; height: 19rem; }
+.left .held { left: -32rem; }
+.actor:has(.held):not(.left) .limb.r { transform: rotate(-22deg); }
+.actor.left:has(.held) .limb.l { transform: rotate(22deg); }
+.talking .f { animation: chat .19s infinite alternate ease-in-out; }
+@keyframes chat { from { transform: scale(1.02,.98); } to { transform: scale(.98,1.03) rotate(1.5deg); } }
+.talking:not(.left) .limb.r { animation: wave .28s infinite alternate ease-in-out; }
+.talking.left .limb.l { animation: wave-l .28s infinite alternate ease-in-out; }
+/* ---------------------------------------------------------------- sorting and stakes */
+.s-towers { padding: 6rem 6rem 0; justify-content: flex-start; }
+.towers { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: flex-end; gap: 1.4rem; z-index: 1; }
+.tower { flex: 0 1 21rem; min-width: 0; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 100%; }
+.atop { display: grid; justify-items: center; width: 100%; }
+.atop .f { width: 13rem; height: 13rem; margin-bottom: -.5rem; }
+.atop span { order: -1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 2.8rem; padding-bottom: .4rem; }
+.crates { width: 14rem; padding-top: .7rem; }
+.crate { display: block; height: var(--h); border: .7rem solid var(--ink); border-radius: 1.2rem; margin-top: -.7rem; background: var(--gold); }
+.crate.k1 { background: var(--pink); }
+.crate.k2 { background: var(--paper); }
+.crate.k3 { background: var(--ink); }
+.crate.k1, .crate.k3 { translate: .5rem 0; }
+.crate.k2 { translate: -.6rem 0; }
+.lawn { align-self: stretch; flex: none; margin: 0 -6rem; height: 7rem; background: var(--ink); }
+.s-stakes { gap: 3rem; padding-bottom: 26rem; }
+.s-stakes > p:not(.kick) { font-size: 4.4rem; }
+.s-stakes .kick { font-size: 5rem; }
+.bets { display: none; justify-content: center; gap: 2.4rem; margin-top: 3rem; }
+.bets.show { display: flex; }
+.bet { display: grid; justify-items: center; gap: .8rem; }
+.bet .f { width: 14rem; height: 14rem; }
+.bet b { font: 400 4.6rem/1 var(--display); background: var(--ink); color: var(--paper); border-radius: 99rem; padding: 1rem 2.2rem 1.5rem; }
+.bet.big b { background: var(--pink); color: var(--ink); }
+
+/* ---------------------------------------------------------------- Lip Service */
+.s-film, .s-still { padding: 0; }
+.s-film::before, .s-film::after { content: ''; position: absolute; z-index: 1; left: 0; right: 0; height: 5rem; background: var(--ink); }
+.s-film::before { top: 0; }
+.s-film::after { bottom: 0; }
+.marquee { position: relative; z-index: 3; background: var(--gold); color: var(--ink); border: 1.1rem solid var(--ink); border-radius: 5rem; padding: 5rem 7rem 6rem; max-width: 172rem; }
+.marquee h1 { line-height: 1; text-wrap: balance; }
+.stars { display: flex; justify-content: center; gap: 7rem; margin-top: 4.4rem; }
+.starring { display: flex; align-items: center; gap: 2.6rem; text-align: left; min-width: 0; }
+.starring .f { width: 17rem; height: 17rem; flex: none; }
+.starring .f svg { overflow: visible; }
+.starring p { font-size: 3.6rem; line-height: 1.15; min-width: 0; font-weight: 500; }
+.starring b { display: block; font: 400 5rem/1.15 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: .5rem; }
+.take { position: absolute; z-index: 3; left: 6rem; top: 8.4rem; background: var(--ink); color: var(--paper); border-radius: 99rem; font: 400 4.6rem/1 var(--display); padding: 1.7rem 3.8rem 2.3rem; }
+.take:empty { display: none; }
+.bubble { position: absolute; z-index: 4; bottom: 59rem; max-width: 132rem; background: var(--paper); color: var(--ink); border: .9rem solid var(--ink); border-radius: 5rem; padding: 2.6rem 5rem 3.8rem; font-family: var(--display); line-height: 1.06; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.bubble span { display: inline-block; }
+.bubble .tail { position: absolute; top: 100%; width: 6rem; height: 6.6rem; margin-top: -.1rem; background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.bubble .tail::after { content: ''; position: absolute; inset: 0; background: var(--paper); clip-path: polygon(17% 0, 83% 0, 50% 76%); }
+.bubble.take-it, .bubble.take-it .tail::after { background: var(--gold); }
+.dots3 { display: inline-flex !important; gap: 2rem; padding: 1.6rem 1rem .4rem; }
+.dots3 i { width: 3.6rem; height: 3.6rem; border-radius: 50%; background: var(--ink); animation: bob3 .7s infinite alternate ease-in-out; }
+.dots3 i:nth-child(2) { animation-delay: .18s; }
+.dots3 i:nth-child(3) { animation-delay: .36s; }
+@keyframes bob3 { to { transform: translateY(-1.6rem); } }
+.s-still { gap: 3rem; padding-bottom: 22rem; }
+.art.frame { position: relative; box-sizing: content-box; width: calc(192rem * var(--k)); height: calc(108rem * var(--k)); border-radius: 3.6rem; border: 1.2rem solid var(--ink); }
+.frame .diorama { inset: auto; left: 0; top: 0; width: 192rem; height: 108rem; transform-origin: 0 0; transform: scale(var(--k)); }
+
+@keyframes wave { from { transform: rotate(-22deg); } to { transform: rotate(-52deg); } }
+@keyframes wave-l { from { transform: rotate(22deg); } to { transform: rotate(52deg); } }
 
 /* ---------------------------------------------------------------- scores */
 .s-scores, .s-podium { padding: 7rem 8rem 0; justify-content: space-between; }

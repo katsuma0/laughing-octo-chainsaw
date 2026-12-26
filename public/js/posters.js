@@ -126,6 +126,20 @@ const ART = {
     <g class="m1"><g transform="translate(40 146) rotate(-24)"><rect x="-28" y="-38" width="56" height="76" rx="8" fill="${W}"/><path d="M-28 -24H28V-14H-28ZM-28 14H28V24H-28Z" fill="${G}"/><circle cx="-10" cy="-2" r="5" fill="${I}"/><circle cx="12" cy="-2" r="5" fill="${I}"/></g></g>
     <g class="m2"><g transform="translate(158 54) rotate(-22)"><rect x="-28" y="-38" width="56" height="76" rx="8" fill="${E}"/><path d="M-28 -24H28V-14H-28ZM-28 14H28V24H-28Z" fill="${G}"/><circle cx="-12" cy="-2" r="5" fill="${W}"/><circle cx="10" cy="-2" r="5" fill="${W}"/></g></g>
     <path d="M58 24L64 36M78 14L78 28M38 40L50 48" stroke="${W}" stroke-width="7" stroke-linecap="round"/>`,
+  farflung: `
+    <circle cx="96" cy="112" r="80" fill="${E}"/><path d="M36 62Q60 40 92 38Q100 50 88 60Q70 60 72 74Q88 84 78 100Q60 104 52 120Q36 116 22 100Q24 78 36 62ZM112 96Q136 84 160 92Q172 106 168 132Q156 162 132 172Q116 160 122 142Q106 130 112 96ZM50 140Q66 138 76 152Q78 170 66 178Q50 170 42 156Z" fill="${W}"/>
+    <path d="M58 128Q92 60 138 104" stroke="${I}" stroke-width="6" stroke-dasharray="2 13" stroke-linecap="round" fill="none"/>
+    <g class="m2"><path d="M140 104L112 58A34 34 0 1 1 168 58Z" fill="${G}" stroke="${I}" stroke-width="7" stroke-linejoin="round"/><circle cx="140" cy="40" r="13" fill="${I}"/></g>
+    <circle cx="58" cy="128" r="9" fill="${I}"/>`,
+  lipservice: `
+    <rect x="24" y="86" width="152" height="92" rx="14" fill="${I}"/><path d="M40 118H160M40 142H120" stroke="${W}" stroke-width="8" stroke-linecap="round"/><path d="M134 142H160" stroke="${P}" stroke-width="8" stroke-linecap="round"/>
+    <g class="m2" style="transform-origin:30px 82px"><rect x="22" y="58" width="156" height="30" rx="8" fill="${W}" stroke="${I}" stroke-width="7"/><path d="M48 58L36 88M84 58L72 88M120 58L108 88M156 58L144 88" stroke="${I}" stroke-width="13"/></g>
+    <g class="m1"><path d="M58 14H142Q158 14 158 28Q158 43 142 43H112L100 55L88 43H58Q42 43 42 28Q42 14 58 14Z" fill="${G}" stroke="${I}" stroke-width="7" stroke-linejoin="round"/><g fill="${I}"><circle cx="80" cy="28" r="5"/><circle cx="100" cy="28" r="5"/><circle cx="120" cy="28" r="5"/></g></g>`,
+  elbowroom: `
+    <path d="M14 120Q14 96 60 92H140Q186 96 186 120V136Q186 164 140 168H60Q14 164 14 136Z" fill="${I}"/><rect x="14" y="78" width="172" height="74" rx="36" fill="${G}" stroke="${I}" stroke-width="7"/>
+    <g fill="${I}"><circle cx="52" cy="132" r="4"/><circle cx="100" cy="136" r="4"/><circle cx="148" cy="132" r="4"/></g>
+    <g class="m1"><rect x="36" y="52" width="52" height="58" rx="20" fill="${P}" stroke="${I}" stroke-width="7"/><circle cx="58" cy="76" r="4.500" fill="${I}"/><circle cx="76" cy="76" r="4.500" fill="${I}"/><path d="M59 90Q67 98 76 90" stroke="${I}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M86 86H110" stroke="${I}" stroke-width="9"/><rect x="104" y="73" width="25" height="25" rx="9" fill="${W}" stroke="${I}" stroke-width="6"/></g>
+    <g class="m2"><g transform="rotate(24 154 58)"><rect x="130" y="28" width="50" height="58" rx="18" fill="${W}" stroke="${I}" stroke-width="7"/><path d="M145 48L154 54M174 48L165 54" stroke="${I}" stroke-width="5" stroke-linecap="round"/><ellipse cx="160" cy="68" rx="6" ry="7" fill="${I}"/></g></g>`,
   blowncover: `
     <path d="M60 60H140V112H60Z" fill="${G}"/>
     <g class="m1"><path d="M58 50Q54 8 80 12Q100 22 120 12Q146 8 142 50Z" fill="${I}"/><path d="M57 38H143L144 52H56Z" fill="${P}"/><path d="M18 58Q100 38 182 58Q178 76 100 74Q22 76 18 58Z" fill="${I}"/></g>

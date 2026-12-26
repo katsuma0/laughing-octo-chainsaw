@@ -83,6 +83,8 @@ async function churn(g, goal, mult = 1) {
 
 async function race(g, { title, pad, goal, ms, tv, mult = 1 }) {
   const at = new Map();
+  const run = (id, n) => g.room.toHost({ t: 'fx', k: 'run', id, f: n / goal });
+  g.onReplay = () => at.forEach((n, id) => run(id, n));
   const got = await g.ask({
     tv: { scene: 'race', title: tv }, ms,
     pad: () => pad,
@@ -91,11 +93,12 @@ async function race(g, { title, pad, goal, ms, tv, mult = 1 }) {
       if (n <= (at.get(p.id) || 0)) return null;
       at.set(p.id, n);
       p.pad.done = n; // a refreshed phone carries on from here
-      g.room.toHost({ t: 'fx', k: 'run', id: p.id, f: n / goal });
+      run(p.id, n);
       return n >= goal ? { value: Number.isFinite(v.ms) ? Math.round(v.ms) : ms } : { again: {} };
     },
     locked: (p, v) => ({ title: 'Finished', text: secs(v) }),
   });
+  g.onReplay = null;
   // Anyone who didn't finish ranks behind, by how far they got.
   for (const [id, n] of at) if (!got.has(id)) got.set(id, ms + (goal - n) * 1000);
   await results(g, title, got, (v) => (v < ms ? secs(v) : `${goal - (v - ms) / 1000} of ${goal}`), { mult });
@@ -106,7 +109,9 @@ async function melt(g) {
   const lasts = Math.round(rand(5000, 15_000));
   const ready = 2500;
   const holding = new Set();
+  const safe = new Map();
   const say = (id, state, t) => g.room.toHost({ t: 'fx', k: 'melt', id, state, t });
+  g.onReplay = () => holding.forEach((id) => { say(id, 'on'); if (safe.has(id)) say(id, 'safe', safe.get(id)); });
   const got = await g.ask({
     tv: { scene: 'melt', ready }, clock: false, grace: 0, ms: ready + lasts,
     pad: () => ({ type: 'melt', ready }),
@@ -115,11 +120,13 @@ async function melt(g) {
       if (v === 'hold' && now < ready + 600) { holding.add(p.id); say(p.id, 'on'); return { again: {} }; }
       if (v !== 'drop' || !holding.has(p.id)) return null;
       if (now < ready) { holding.delete(p.id); say(p.id, 'off'); return { again: {} }; }
+      safe.set(p.id, now - ready);
       say(p.id, 'safe', now - ready);
       return { value: now - ready };
     },
     locked: (p, v) => ({ title: 'Safe', text: `You held for ${secs(v)}` }),
   });
+  g.onReplay = null;
   for (const id of holding) if (!got.has(id)) got.set(id, null);
   await g.beat({ melted: true, lasts }, 2600);
   await results(g, `It lasted ${secs(lasts)}`, got, secs, { high: true, missing: 'Splat' });

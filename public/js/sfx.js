@@ -59,6 +59,11 @@ export const sfx = {
   join: (i = 0) => { tone(NOTES[i % 8], { len: 0.18 }); tone(NOTES[i % 8] * 1.5, { at: 0.08, len: 0.25 }); },
   lock: (i = 0) => tone(NOTES[i % 8], { len: 0.14, to: NOTES[i % 8] * 1.4 }),
   whoosh: () => noise({ len: 0.35, vol: 0.12, from: 300, to: 2200 }),
+  clap: () => { noise({ len: 0.05, vol: 0.4, from: 2400, to: 900 }); tone(900, { len: 0.04, type: 'square', vol: 0.12, to: 300 }); },
+  bleep: () => tone(1000, { len: 0.95, type: 'sine', vol: 0.12 }),
+  /** Talking, more or less: a run of little hoots at a character's own pitch. */
+  burble: (a, ms) => { const f = [330, 290, 130, 420, 190, 460, 260, 105][a % 8]; for (let t = 0; t < ms / 1000; t += 0.1 + Math.random() * 0.05) if (Math.random() < 0.9) tone(f * (0.85 + Math.random() * 0.4), { at: t, len: 0.085, vol: 0.16, type: a % 2 ? 'triangle' : 'square', to: f * (0.8 + Math.random() * 0.5) }); },
+  dash: () => noise({ len: 0.13, vol: 0.06, from: 500, to: 1600 }),
   pop: (i = 0) => tone(300 + i * 40, { len: 0.09, to: 620 + i * 60, vol: 0.22 }),
   tick: () => tone(1100, { len: 0.05, type: 'square', vol: 0.07 }),
   thud: () => { tone(150, { len: 0.22, to: 55, type: 'sine', vol: 0.6 }); noise({ len: 0.08, vol: 0.15, from: 900, to: 300 }); },

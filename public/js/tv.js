@@ -27,6 +27,7 @@ let link = null;
 let stage = null; // latest stage message
 let scene = null; // mounted scene
 let bg = 'green';
+let late = false; // just connected, so the next scene may already be half way through
 
 // ---------------------------------------------------------------- connection
 function open() {
@@ -44,6 +45,7 @@ function receive(m) {
   switch (m.t) {
     case 'hosting':
       tv.games = m.games;
+      late = true;
       sessionStorage.setItem('rumpus-host', JSON.stringify({ code: m.code, token: m.token }));
       break;
     case 'address': tv.address = m; scene?.address?.(); break;
@@ -81,7 +83,7 @@ function room(m) {
 
 // ---------------------------------------------------------------- changing scenes
 function setStage(m) {
-  const same = scene && stage && m.sid && m.sid === stage.sid && m.scene === stage.scene;
+  const same = scene && stage && (m.key === stage.key || (m.sid && m.sid === stage.sid && m.scene === stage.scene));
   const old = stage;
   stage = m;
   timer(m);
@@ -90,7 +92,11 @@ function setStage(m) {
     for (const k of Object.keys(m)) if (JSON.stringify(m[k]) !== JSON.stringify(old[k])) patch[k] = m[k];
     for (const k of Object.keys(old)) if (!(k in m)) patch[k] = undefined;
     scene.update?.(stage, patch);
-  } else mount(m);
+  } else {
+    mount(m);
+    if (late) scene.update?.(stage, stage);
+  }
+  late = false;
   peek(m);
   done(m.done || [], true);
   const inGame = !['lobby', 'menu', 'podium'].includes(m.scene);

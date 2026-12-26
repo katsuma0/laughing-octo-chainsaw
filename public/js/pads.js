@@ -3,6 +3,7 @@ import { avatar, setMood, CAST_SIZE } from './avatars.js';
 import { poster } from './posters.js';
 import { Ink, INKS } from './ink.js';
 import { pic } from './pictures.js';
+import { W, H, fromMap, loadGlobe } from './globe.js';
 
 /** Send now, then at most every `ms` while there's more to say. */
 function drip(ms, send) {
@@ -84,6 +85,7 @@ export const PADS = {
     const secret = d.secret && h(`div.secret${d.secret.duck ? '.duck' : ''}`, h('small', d.secret.note || `Topic: ${d.secret.topic}`), h('b', d.secret.duck ? "You're the odd duck" : d.secret.word), h('small', d.secret.duck ? "You don't know the word" : 'Keep it secret'));
     const scale = d.scale && h('div.mark', h('div.bar', h('i', { style: { left: `${d.scale.at}%` } })), h('div.ends', h('span', d.scale.ends[0]), h('span', d.scale.ends[1])));
     const art = d.art && h('canvas.art');
+    const script = d.script && h('div.dialogue', d.script.map(([name, line]) => h('p', { class: line === null ? 'gone' : '' }, h('b', `${name[0].toUpperCase()}${name.slice(1)}`), line === null ? h('i') : line)));
     const ideas = d.ideas && h('p.ideas', h('b', 'Stuck? '), `Try ${d.ideas.slice(0, -1).join(', ')} or ${d.ideas.at(-1)}.`);
     const count = () => { left.textContent = d.max - box.value.length; send.disabled = !box.value.trim(); };
     const show = () => { q.replaceChildren(...gapped(d.prompts[i])); if (step) step.textContent = `${i + 1} of ${d.prompts.length}`; box.value = ''; count(); };
@@ -102,7 +104,7 @@ export const PADS = {
     box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
     show();
     return {
-      el: h('div.stack.typing', h('div', h('p.kick', d.title || '', step), secret, scale, art, q), h('div.entry', box, left), send, ideas),
+      el: h('div.stack.typing', h('div', h('p.kick', d.title || '', step), secret, scale, art, script, q), h('div.entry', box, left), send, ideas),
       enter: () => { if (art) { const ink = new Ink(art); ink.size(640); ink.set(d.art); } if (matchMedia('(pointer: fine)').matches) box.focus(); },
       refused() { sent = false; send.textContent = 'Send'; count(); box.select(); },
       expire: () => submit(true),
@@ -185,6 +187,32 @@ export const PADS = {
     btns.forEach((b, i) => rise(b, i * 30, '24px'));
     const shape = opts[0]?.pic ? 'pics' : d.quad ? 'quad' : d.halves ? 'halves' : d.people && opts.length > 4 ? 'two.people' : opts.length > 5 && Math.max(...opts.map((o) => o.text.length)) < 15 ? 'two' : opts.length < 5 ? 'few' : 'some';
     return { el: h('div.stack.fill', h('h2', gapped(d.title)), h(`div.opts.${shape}`, btns)) };
+  },
+
+  /** Two pigeonholes. The phone marks you on the spot, so there's never a wait between taps. */
+  sort(ph, d) {
+    let i = d.at || 0;
+    let stuck = false;
+    const word = h('h1');
+    const count = h('p', '');
+    const show = () => { const it = d.items[i]; if (!it) { word.textContent = 'All sorted'; count.textContent = ''; return; } word.textContent = it[0]; word.style.fontSize = it[0].length > 12 ? '34px' : ''; count.textContent = `${i + 1} of ${d.items.length}`; };
+    const hit = (side, b) => {
+      const it = d.items[i];
+      if (!it || stuck) return;
+      const ok = it[1] === side;
+      ph.put({ i, side });
+      i++;
+      anim(b, [{ transform: 'scale(.94)' }, { transform: 'none' }], 160);
+      if (ok) { ph.buzz(); show(); anim(word, [{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 130); return; }
+      stuck = true; // a moment to feel bad about it
+      ph.buzz(90);
+      word.classList.add('wrong');
+      anim(word, [{ transform: 'translateX(-12px)' }, { transform: 'translateX(12px)' }, { transform: 'translateX(-8px)' }, { transform: 'none' }], 260);
+      ph.after(620, () => { stuck = false; word.classList.remove('wrong'); show(); });
+    };
+    const bin = (side, name) => h('button.bin', { onpointerdown(e) { e.preventDefault(); hit(side, this); } }, name);
+    show();
+    return { el: h('div.stack.sorting', h('div.center', count, word), h('div.bins', bin(0, d.a), bin(1, d.b))), resync(m) { i = m.at || 0; stuck = false; word.classList.remove('wrong'); show(); } };
   },
 
   /** Tap a place on a grid. Cells can hold a number, a picture, a bucket or nothing at all. */
@@ -271,6 +299,97 @@ export const PADS = {
     return { el: h('div.stack.fill', h('div', h('p.kick', 'Tap anything that shouldn’t count'), h('h2', d.title)), h('div.opts.list2', btns), go), expire: submit };
   },
 
+  /** The whole world under your thumb. The pin stays put in the middle; the map slides beneath it. */
+  map(ph, d) {
+    const canvas = h('canvas');
+    const pin = h('div.pin', h('div.f', avatar(ph.me?.avatar || 0)), h('i'));
+    const zoom = (k) => h('button', { 'aria-label': k > 1 ? 'Zoom in' : 'Zoom out', onclick: () => glide(k) }, k > 1 ? '+' : '−');
+    const box = h('div.globe', canvas, pin, h('u'), h('div.zooms', zoom(2.2), zoom(1 / 2.2)));
+    const go = h('button.cta', { onclick: () => submit() }, 'Drop pin');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const [SEA, SHORE] = ['#FF7BAC', '#FFF6E9'];
+    let paint = null;
+    let [cx, cy, k] = [1900, 700, 0.3]; // middle of the view in map units, and pixels per unit
+    let [w, hh, dpr] = [1, 1, 1];
+    let raf = null;
+    let moved = false;
+    let sent = false;
+    let push = null; // carrying on after a flick
+    const least = () => Math.max(w / W, hh / 2300);
+    const tidy = () => {
+      k = Math.max(least(), Math.min(5.5, k));
+      cx = ((cx % W) + W) % W;
+      const half = hh / 2 / k;
+      cy = half * 2 >= 2100 ? 900 : Math.max(half - 250, Math.min(2050 - half, cy));
+      cy = Math.max(0, Math.min(H, cy));
+    };
+    const draw = () => {
+      raf = null;
+      if (push) {
+        cx -= push.x / k; cy -= push.y / k; push.x *= 0.93; push.y *= 0.93;
+        if (Math.hypot(push.x, push.y) < 0.4) push = null; else raf = requestAnimationFrame(draw);
+      }
+      tidy();
+      if (!paint) { ctx.fillStyle = SEA; ctx.fillRect(0, 0, canvas.width, canvas.height); return; }
+      paint(ctx, { cx, cy, k, w, h: hh, dpr }, { sea: SEA, land: SHORE, detail: 0.7 });
+    };
+    const redraw = () => { raf ||= requestAnimationFrame(draw); };
+    const size = () => { dpr = Math.min(2, devicePixelRatio || 1); w = canvas.clientWidth || 1; hh = canvas.clientHeight || 1; canvas.width = w * dpr; canvas.height = hh * dpr; draw(); };
+    const zoomAt = (f, px = w / 2, py = hh / 2) => { // keep whatever is under the fingers under the fingers
+      const was = k;
+      k = Math.max(least(), Math.min(5.5, k * f));
+      cx += (px - w / 2) * (1 / was - 1 / k);
+      cy += (py - hh / 2) * (1 / was - 1 / k);
+    };
+    const glide = (f) => { push = null; moved = true; const t0 = performance.now(); let done = 0; const step = (t) => { const e = Math.min(1, (t - t0) / 220); const now = 1 - (1 - e) ** 3; zoomAt(f ** (now - done)); done = now; draw(); if (e < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+
+    const touches = new Map();
+    let flick = [];
+    canvas.addEventListener('pointerdown', (e) => { if (sent) return; e.preventDefault(); canvas.setPointerCapture(e.pointerId); touches.set(e.pointerId, [e.offsetX, e.offsetY]); push = null; flick = []; pin.classList.add('up'); });
+    canvas.addEventListener('pointermove', (e) => {
+      const was = touches.get(e.pointerId);
+      if (!was) return;
+      const now = [e.offsetX, e.offsetY];
+      moved = true;
+      if (touches.size === 1) { cx -= (now[0] - was[0]) / k; cy -= (now[1] - was[1]) / k; flick = [...flick.slice(-4), [now[0] - was[0], now[1] - was[1], e.timeStamp]]; } else {
+        const other = [...touches].find(([id]) => id !== e.pointerId)[1];
+        const mid = [(now[0] + other[0]) / 2, (now[1] + other[1]) / 2];
+        cx -= (now[0] - was[0]) / 2 / k; cy -= (now[1] - was[1]) / 2 / k;
+        zoomAt(Math.hypot(now[0] - other[0], now[1] - other[1]) / Math.max(20, Math.hypot(was[0] - other[0], was[1] - other[1])), ...mid);
+        flick = [];
+      }
+      touches.set(e.pointerId, now);
+      redraw();
+    });
+    const lift = (e) => {
+      if (!touches.delete(e.pointerId)) return;
+      if (touches.size) return;
+      pin.classList.remove('up');
+      const last = flick.at(-1);
+      if (last && e.timeStamp - last[2] < 60) push = { x: flick.reduce((a, f) => a + f[0], 0) / flick.length, y: flick.reduce((a, f) => a + f[1], 0) / flick.length };
+      redraw();
+    };
+    canvas.addEventListener('pointerup', lift);
+    canvas.addEventListener('pointercancel', lift);
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); moved = true; zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); redraw(); }, { passive: false });
+
+    const submit = () => {
+      if (sent || !paint) return;
+      sent = true;
+      push = null;
+      tidy();
+      const [lat, lon] = fromMap(cx, cy);
+      ph.put({ lat: Math.round(lat * 1000) / 1000, lon: Math.round(lon * 1000) / 1000 });
+      ph.buzz(40);
+      go.disabled = true;
+      go.textContent = 'Pin dropped';
+      anim(pin, [{ transform: 'translateY(-26px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.5,0,.9,.6)' });
+    };
+    loadGlobe().then((p) => { paint = p; redraw(); });
+    const watch = new ResizeObserver(size);
+    return { el: h('div.stack.fill', h('h2', d.title), box, go), enter: () => { size(); watch.observe(canvas); }, expire: () => { if (moved) submit(); }, destroy: () => { watch.disconnect(); cancelAnimationFrame(raf); push = null; } };
+  },
+
   /**
    * Blown Cover. Everybody's phone looks the same from across the sofa: a card to peek at,
    * whose turn it is, and two buttons. Only the spy's list of places does anything.
@@ -283,7 +402,7 @@ export const PADS = {
       card.classList.toggle('up', on);
       card.classList.toggle('red', on && Boolean(d.spy));
       big.textContent = on ? (d.spy ? 'You’re the spy' : d.place) : 'Hold to peek';
-      small.textContent = on ? (d.spy ? 'Work out the place, then name it under Places' : `You are: ${d.role}`) : 'Don’t let anybody see';
+      small.textContent = on ? (d.spy ? 'Work out the place, then name it under Places' : `Your part: ${d.role[0].toLowerCase()}${d.role.slice(1)}`) : 'Don’t let anybody see';
     };
     const down = (e) => { e.preventDefault(); try { card.setPointerCapture(e.pointerId); } catch {} peek(true); };
     card.addEventListener('pointerdown', down);
@@ -375,6 +494,52 @@ export const PADS = {
     tick();
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (done || ph.now() - t0 < 600) return; done = true; ph.put({ ms: ph.now() - t0 }); ph.buzz(); });
     return { el, noClock: true, destroy: () => cancelAnimationFrame(raf) };
+  },
+
+  /** Left thumb steers, wherever it lands. Right thumb shoves. */
+  stick(ph, d) {
+    const FAR = 58; // pixels from the middle to full tilt
+    const knob = h('i.knob');
+    const base = h('div.base', knob);
+    const zone = h('div.zone', base, h('p', 'Steer'));
+    const shove = h('button.shove', h('b', 'Shove'));
+    const over = h('div.center.over', h('div.face', avatar(ph.me?.avatar || 0, 'sad')), h('h1'), h('p'));
+    const el = h('div.pilot', h('h2', d.title), h('div.deck', zone, shove), over);
+    let id = null;
+    let at = [0, 0];
+    let x = 0;
+    let y = 0;
+    let out = false;
+    const steer = drip(33, () => ph.put({ x, y }));
+    const show = () => { knob.style.transform = `translate(${x * FAR}px, ${y * FAR}px)`; };
+    const set = (nx, ny) => { x = Math.round(nx * 100) / 100; y = Math.round(ny * 100) / 100; show(); steer.poke(); };
+    zone.addEventListener('pointerdown', (e) => {
+      if (id !== null || out) return;
+      e.preventDefault();
+      id = e.pointerId;
+      zone.setPointerCapture(id);
+      const r = zone.getBoundingClientRect();
+      at = [e.clientX, e.clientY];
+      base.style.left = `${e.clientX - r.left}px`;
+      base.style.top = `${e.clientY - r.top}px`;
+      zone.classList.add('held');
+    });
+    zone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      const [dx, dy] = [e.clientX - at[0], e.clientY - at[1]];
+      const m = Math.hypot(dx, dy);
+      if (m > FAR) at = [at[0] + dx * (1 - FAR / m), at[1] + dy * (1 - FAR / m)]; // the stick trails after a thumb that wanders
+      const k = m < 7 ? 0 : 1 / Math.max(m, FAR);
+      set(dx * k, dy * k);
+    });
+    const lift = (e) => { if (e.pointerId !== id) return; id = null; zone.classList.remove('held'); base.style.left = base.style.top = ''; set(0, 0); };
+    zone.addEventListener('pointerup', lift);
+    zone.addEventListener('pointercancel', lift);
+    shove.addEventListener('pointerdown', (e) => { e.preventDefault(); if (out) return; ph.put({ x, y, shove: 1 }); ph.buzz(); anim(shove, [{ transform: 'scale(.9)' }, { transform: 'none' }], 160); });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    const end = (m) => { out = true; el.classList.add('out'); over.querySelector('h1').textContent = m.over; over.querySelector('p').textContent = m.text || ''; pop(over.firstChild); };
+    if (d.over) end(d);
+    return { el, fb(m) { if (m.over) { end(m); ph.buzz(120); } else if (m.fell) ph.buzz(80); }, resync: () => ph.put({ x, y }) };
   },
 
   tiles(ph, d) {

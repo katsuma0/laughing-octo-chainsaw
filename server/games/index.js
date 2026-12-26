@@ -21,13 +21,16 @@ import squareeyes from './squareeyes.js';
 import goldfish from './goldfish.js';
 import crossedwires from './crossedwires.js';
 import blowncover from './blowncover.js';
+import farflung from './farflung.js';
+import elbowroom from './elbowroom.js';
+import lipservice from './lipservice.js';
 
 // The menu, one page per group. Order here is order on screen.
 export const GROUPS = [
-  { name: 'Have a laugh', games: [backtalk, baldfaced, pantsonfire, fingerpointing, artfraud, crossedwires] },
+  { name: 'Have a laugh', games: [backtalk, lipservice, baldfaced, pantsonfire, fingerpointing, artfraud, crossedwires] },
   { name: 'Read the room', games: [samebrain, blowncover, toughcall, oddduck, slidingscale, peckingorder, copycat] },
-  { name: 'Big brains', games: [knowitall, ballpark, digdeep, squareeyes, goldfish, letterrip] },
-  { name: 'Quick hands', games: [popquiz, shortfuse, wetpaint, butterfingers] },
+  { name: 'Big brains', games: [knowitall, farflung, ballpark, digdeep, squareeyes, goldfish, letterrip] },
+  { name: 'Quick hands', games: [popquiz, elbowroom, shortfuse, wetpaint, butterfingers] },
 ];
 
 export const GAMES = GROUPS.flatMap((g) => g.games);

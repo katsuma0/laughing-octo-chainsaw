@@ -24,9 +24,47 @@ export default {
           });
           Object.keys(s.pts).length ? tv.sfx.good() : tv.sfx.bad();
           cards[s.right].querySelectorAll('.mini').forEach((m, i) => { const id = s.picks[s.right][i]; const b = h('b', `+${num(s.pts[id] || 0)}`); m.append(b); rise(b, i * 80, '2rem'); });
+          cards.forEach((c, k) => { if (k !== s.right) c.querySelectorAll('.mini').forEach((m, i) => { const lost = s.pts[s.picks[k][i]]; if (lost < 0) { const b = h('b', `−${num(-lost)}`); m.append(b); rise(b, i * 80, '2rem'); } }); });
         });
       },
       destroy: T.clear,
+    };
+  },
+
+  /** The sorting dash: every right answer slides another crate under your feet. */
+  towers(tv, d) {
+    const q = h('h1.q', d.title);
+    const cols = new Map(d.ids.map((id) => { const pile = h('div.crates'); const f = h('div.f', face(tv, id)); const top = h('div.atop', f, h('span', tv.player(id).name)); return [id, { n: 0, pile, f, top, el: h('div.tower', top, pile) }]; }));
+    const size = `${Math.min(6, 60 / d.goal)}rem`;
+    return {
+      noPeek: true,
+      el: h('div', q, h('div.towers', { style: { '--h': size } }, [...cols.values()].map((c) => c.el)), h('div.lawn')),
+      enter(t) { rise(q, t); [...cols.values()].forEach((c, i) => drop(c.top, t + 200 + i * 70, 90)); tv.sfx.go(); },
+      fx(m) {
+        const c = m.k === 'up' && cols.get(m.id);
+        if (!c) return;
+        while (c.n < m.n) { const b = h(`i.crate.k${c.n % 4}`); c.pile.prepend(b); c.n++; anim(b, [{ height: 0 }, { height: size }], { duration: 170, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'none' }); }
+        while (c.n > m.n) { c.n--; const b = c.pile.firstChild; b?.remove(); }
+        clearTimeout(c.calm);
+        setMood(c.f.firstChild, m.ok ? 'happy' : 'sad');
+        c.calm = setTimeout(() => setMood(c.f.firstChild, 'idle'), 500);
+        if (!m.ok) anim(c.el, [{ rotate: '0deg' }, { rotate: '5deg' }, { rotate: '-4deg' }, { rotate: '0deg' }], { duration: 380 });
+        if (m.ok) tv.sfx.pop(Math.min(9, c.n)); else tv.sfx.nope();
+      },
+      destroy() { cols.forEach((c) => clearTimeout(c.calm)); },
+    };
+  },
+
+  /** The last question: what it's about, then what everybody has bet. */
+  stakes(tv, d) {
+    const chips = d.ids.map((id) => ({ id, el: h('div.bet', h('div.f', face(tv, id)), h('b', '?')) }));
+    const row = h('div.bets', chips.map((c) => c.el));
+    const title = h('h1', { style: { 'font-size': fit(d.title, [[8, '22rem'], [12, '17rem'], [99, '14rem']]) } }, d.title);
+    const kick = h('p.kick', 'The last question is about');
+    return {
+      el: h('div', kick, title, h('p', d.text), row),
+      enter(t) { rise(kick, t); pop(title, t + 200); tv.sfx.drum(); },
+      update(s, p) { if (p.stake) { row.classList.add('show'); chips.forEach(({ id, el }, i) => { const b = el.querySelector('b'); b.textContent = num(s.stake[id]); el.classList.toggle('big', s.stake[id] === 1000); if (s.stake[id] === 1000) setMood(el.querySelector('.av'), 'happy'); pop(el, i * 80); setTimeout(() => tv.sfx.pop(i), i * 80); }); } },
     };
   },
 

@@ -3,6 +3,7 @@ import { Link } from './net.js';
 import { avatar, setMood } from './avatars.js';
 import { sfx, unlock, toggleMute, isMuted } from './sfx.js';
 import { SCENES } from './scenes/index.js';
+import { freeze } from './scenes/kit.js';
 import { wipe, clearAway } from './wipes.js';
 
 const $ = (s) => document.querySelector(s);
@@ -18,6 +19,8 @@ export const tv = {
   get players() { return this.room.players; },
   player(id) { return this.players.find((p) => p.id === id) || { id, name: '?', avatar: 0 }; },
   send: (m) => link?.send(m),
+  /** How much of this scene's clock has gone, 0 to 1, or null if it hasn't got one. Stands still while paused. */
+  spent() { return stage?.timer ? 1 - Math.max(0, stage.paused ? pausedLeft : endsAt - performance.now()) / stage.ms : null; },
 };
 
 let link = null;
@@ -164,6 +167,7 @@ const bar = timerEl.querySelector('i');
 const count = timerEl.querySelector('b');
 let barAnim = null;
 let endsAt = 0;
+let pausedLeft = 0;
 let lastSec = null;
 function timer(m) {
   barAnim?.cancel();
@@ -187,6 +191,8 @@ setInterval(() => {
 
 function paused(on, left) {
   if (stage) stage.paused = on;
+  if (on) pausedLeft = left || 0;
+  freeze(Boolean(on));
   document.body.classList.toggle('paused', Boolean(on));
   $('[data-c=pause]').textContent = on ? 'Resume' : 'Pause';
   if (on) {

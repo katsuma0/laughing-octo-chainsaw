@@ -2,6 +2,7 @@ import { h, svg, anim, pop, rise, num, gapped } from './dom.js';
 import { avatar, setMood, CAST_SIZE } from './avatars.js';
 import { poster } from './posters.js';
 import { Ink, INKS } from './ink.js';
+import { pic } from './pictures.js';
 
 /** Send now, then at most every `ms` while there's more to say. */
 function drip(ms, send) {
@@ -82,6 +83,7 @@ export const PADS = {
     const step = d.prompts.length > 1 && h('p.step');
     const secret = d.secret && h(`div.secret${d.secret.duck ? '.duck' : ''}`, h('small', d.secret.note || `Topic: ${d.secret.topic}`), h('b', d.secret.duck ? "You're the odd duck" : d.secret.word), h('small', d.secret.duck ? "You don't know the word" : 'Keep it secret'));
     const scale = d.scale && h('div.mark', h('div.bar', h('i', { style: { left: `${d.scale.at}%` } })), h('div.ends', h('span', d.scale.ends[0]), h('span', d.scale.ends[1])));
+    const art = d.art && h('canvas.art');
     const ideas = d.ideas && h('p.ideas', h('b', 'Stuck? '), `Try ${d.ideas.slice(0, -1).join(', ')} or ${d.ideas.at(-1)}.`);
     const count = () => { left.textContent = d.max - box.value.length; send.disabled = !box.value.trim(); };
     const show = () => { q.replaceChildren(...gapped(d.prompts[i])); if (step) step.textContent = `${i + 1} of ${d.prompts.length}`; box.value = ''; count(); };
@@ -100,8 +102,8 @@ export const PADS = {
     box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
     show();
     return {
-      el: h('div.stack.typing', h('div', h('p.kick', d.title || '', step), secret, scale, q), h('div.entry', box, left), send, ideas),
-      enter: () => { if (matchMedia('(pointer: fine)').matches) box.focus(); },
+      el: h('div.stack.typing', h('div', h('p.kick', d.title || '', step), secret, scale, art, q), h('div.entry', box, left), send, ideas),
+      enter: () => { if (art) { const ink = new Ink(art); ink.size(640); ink.set(d.art); } if (matchMedia('(pointer: fine)').matches) box.focus(); },
       refused() { sent = false; send.textContent = 'Send'; count(); box.select(); },
       expire: () => submit(true),
     };
@@ -179,10 +181,19 @@ export const PADS = {
     const btns = opts.map((o, i) => h(`button.opt${d.quad ? `.q${i}` : ''}`, {
       disabled: off.has(o.id),
       onclick() { if (done) return; done = true; ph.put(o.id); ph.buzz(); btns.forEach((b) => b.classList.toggle('no', b !== this)); this.classList.add('yes'); },
-    }, o.face !== undefined && h('div.f', avatar(o.face)), h('span', o.text), off.has(o.id) && h('small', 'yours')));
+    }, o.pic ? pic(o.pic) : [o.face !== undefined && h('div.f', avatar(o.face)), h('span', o.text)], off.has(o.id) && h('small', 'yours')));
     btns.forEach((b, i) => rise(b, i * 30, '24px'));
-    const shape = d.quad ? 'quad' : d.halves ? 'halves' : d.people && opts.length > 4 ? 'two.people' : opts.length > 5 && Math.max(...opts.map((o) => o.text.length)) < 15 ? 'two' : opts.length < 5 ? 'few' : 'some';
+    const shape = opts[0]?.pic ? 'pics' : d.quad ? 'quad' : d.halves ? 'halves' : d.people && opts.length > 4 ? 'two.people' : opts.length > 5 && Math.max(...opts.map((o) => o.text.length)) < 15 ? 'two' : opts.length < 5 ? 'few' : 'some';
     return { el: h('div.stack.fill', h('h2', gapped(d.title)), h(`div.opts.${shape}`, btns)) };
+  },
+
+  /** Tap a place on a grid. Cells can hold a number, a picture, a bucket or nothing at all. */
+  grid(ph, d) {
+    let done = false;
+    const inside = (c, i) => (c === 'bucket' ? [svg(BUCKET), h('b', `${i + 1}`)] : typeof c === 'number' ? h('b', `${c}`) : c ? pic(c) : h('b', '?'));
+    const cells = d.cells.map((c, i) => h(`button.cell${c === 'bucket' ? '.pail' : c && typeof c === 'string' ? '.pic' : ''}`, { 'aria-label': `${i + 1}`, onclick() { if (done) return; done = true; ph.put(i); ph.buzz(); cells.forEach((b) => b.classList.toggle('no', b !== this)); this.classList.add('yes'); } }, inside(c, i)));
+    cells.forEach((b, i) => pop(b, i * 25, 420));
+    return { el: h('div.stack', h('div.asked', d.target && pic(d.target), h('h2', d.title)), h('div.cells', { style: { '--n': d.cols, '--r': Math.ceil(d.cells.length / d.cols) } }, cells)) };
   },
 
   slider(ph, d) {
@@ -258,6 +269,62 @@ export const PADS = {
     draw();
     btns.forEach((b, i) => rise(b, i * 25, '20px'));
     return { el: h('div.stack.fill', h('div', h('p.kick', 'Tap anything that shouldn’t count'), h('h2', d.title)), h('div.opts.list2', btns), go), expire: submit };
+  },
+
+  /**
+   * Blown Cover. Everybody's phone looks the same from across the sofa: a card to peek at,
+   * whose turn it is, and two buttons. Only the spy's list of places does anything.
+   */
+  spy(ph, d) {
+    const big = h('b');
+    const small = h('small');
+    const card = h('button.card', { 'aria-label': 'Hold to peek' }, big, small);
+    const peek = (on) => {
+      card.classList.toggle('up', on);
+      card.classList.toggle('red', on && Boolean(d.spy));
+      big.textContent = on ? (d.spy ? 'You’re the spy' : d.place) : 'Hold to peek';
+      small.textContent = on ? (d.spy ? 'Work out the place, then name it under Places' : `You are: ${d.role}`) : 'Don’t let anybody see';
+    };
+    const down = (e) => { e.preventDefault(); try { card.setPointerCapture(e.pointerId); } catch {} peek(true); };
+    card.addEventListener('pointerdown', down);
+    for (const k of ['pointerup', 'pointercancel', 'blur']) card.addEventListener(k, () => peek(false));
+    card.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); peek(true); } });
+    card.addEventListener('keyup', () => peek(false));
+    card.addEventListener('contextmenu', (e) => e.preventDefault());
+    peek(false);
+
+    const turn = h('div.turn');
+    const vote = h('button.cta.second', { onclick: () => { d.mine = !d.mine; ph.put({ ready: d.mine }); ph.buzz(); draw(); } });
+    const where = h('button.cta.second', { onclick: () => list(true) }, 'Places');
+    const el = h('div.stack.spying', card, turn, h('div.two', where, vote));
+    let mine = null;
+    const draw = () => {
+      vote.textContent = d.mine ? `Ready, ${d.ready} of ${d.need}` : 'Ready to vote';
+      vote.classList.toggle('on', Boolean(d.mine));
+      const me = d.asker === ph.id;
+      if (!me) turn.replaceChildren(h('div.f', avatar(ph.player(d.asker).avatar)), h('h2', `${ph.player(d.asker).name} is asking`), h('p', 'If they ask you, answer out loud. Not too precisely.'));
+      else if (!mine) {
+        const others = d.people.filter((id) => id !== ph.id);
+        turn.replaceChildren(h('h2', 'Your turn to ask'), h('p', 'Ask somebody a question, then tap who you asked.'),
+          h('div.askees', others.map((id) => h('button', { disabled: id === d.from && others.length > 1, onclick() { ph.put({ ask: id }); ph.buzz(); this.classList.add('yes'); } }, h('div.f', avatar(ph.player(id).avatar)), h('span', ph.player(id).name)))));
+        ph.buzz([40, 40, 40]);
+      }
+      mine = me;
+    };
+    let sheet = null;
+    const list = (open) => {
+      sheet?.remove();
+      sheet = null;
+      if (!open) return;
+      let picked = null;
+      const name = h('button.cta', { disabled: true, onclick: () => { if (!picked || !d.spy) return; ph.put({ place: picked }); ph.buzz(60); list(false); } }, 'Name it');
+      const all = d.places.map((t) => h('button', { onclick() { if (!d.spy) return; picked = t; all.forEach((b) => b.classList.toggle('yes', b === this)); name.disabled = false; ph.buzz(); } }, t));
+      sheet = h('div.wheres', h('div.names', all), h('p', 'Only the spy can name the place. One guess, right or wrong.'), h('div.two', h('button.cta.second', { onclick: () => list(false) }, 'Back'), name));
+      el.append(sheet);
+      anim(sheet, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 300 });
+    };
+    draw();
+    return { el, enter: () => pop(card), resync(m) { Object.assign(d, m); mine = null; draw(); if (d.mine) ph.put({ ready: true }); }, fb(m) { Object.assign(d, m); draw(); }, expire: () => list(false), destroy: () => peek(false) };
   },
 
   // ------------------------------------------------------------------ drawing
@@ -374,6 +441,8 @@ export const PADS = {
   },
 };
 
+const BUCKET = '<svg viewBox="0 0 100 110"><path d="M14 104L26 10H74L86 104Q50 112 14 104Z" fill="#FF7BAC" stroke="#2A1133" stroke-width="5" stroke-linejoin="round"/><path d="M23 34H77L79.500 52H20.500Z" fill="#FFF6E9"/><path d="M26 10H74" stroke="#2A1133" stroke-width="9" stroke-linecap="round"/></svg>';
+
 /** "The Beatles" starts with B as well as T. */
 const starts = (text, letter) => { const t = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); return [t, t.replace(/^(the|an?)\s+/i, '')].some((x) => x[0]?.toUpperCase() === letter); };
 
@@ -417,11 +486,11 @@ function sketch({ strokes = [], start, more, end, undo, clear }) {
   const mark = () => { inks.forEach((b, i) => b.classList.toggle('on', i === c)); nibs.forEach((b, i) => b.classList.toggle('on', i === w)); };
   mark();
   const fit = () => ink.size(canvas.clientWidth * Math.min(2, devicePixelRatio || 1));
-  addEventListener('resize', fit);
+  const watch = new ResizeObserver(fit);
   return {
     ink,
-    el: h('div.sketch', canvas, h('div.tools', inks), h('div.tools', nibs, h('button.word', { onclick: () => { ink.strokes.pop(); ink.redraw(); undo?.(); } }, 'Undo'), h('button.word', { onclick: () => { ink.set([]); clear?.(); } }, 'Clear'))),
-    enter: () => { fit(); ink.redraw(); },
-    destroy: () => removeEventListener('resize', fit),
+    el: h('div.sketch', h('div.sheet1', canvas), h('div.tools', inks), h('div.tools', nibs, h('button.word', { onclick: () => { ink.strokes.pop(); ink.redraw(); undo?.(); } }, 'Undo'), h('button.word', { onclick: () => { ink.set([]); clear?.(); } }, 'Clear'))),
+    enter: () => { fit(); ink.redraw(); watch.observe(canvas); },
+    destroy: () => watch.disconnect(),
   };
 }

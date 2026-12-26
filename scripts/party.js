@@ -20,7 +20,8 @@ export const until = async (fn, ms = 20_000, what = fn) => {
   while (!fn()) { if (Date.now() - t0 > ms) throw new Error(`timed out waiting for ${what}`); await new Promise((r) => setTimeout(r, 5)); }
 };
 
-export async function host() {
+/** `table` is where bots keep their secrets. The TV slips them the name of each hidden picture. */
+export async function host(table = {}) {
   const ws = new WebSocket(`${url.replace('http', 'ws')}/ws`);
   const tv = { ws, stages: [], players: [], send: (m) => ws.send(JSON.stringify(m)), cmd: (c, x) => ws.send(JSON.stringify({ t: 'cmd', c, ...x })) };
   ws.on('message', (raw) => {
@@ -29,7 +30,7 @@ export async function host() {
     if (m.t === 'hosting') Object.assign(tv, { code: m.code, token: m.token });
     if (m.t === 'address') tv.address = m;
     if (m.t === 'room') tv.players = m.players;
-    if (m.t === 'stage') { tv.stage = m; tv.stages.push(m.scene); }
+    if (m.t === 'stage') { tv.stage = m; tv.stages.push(m.scene); if (m.pic) table.word = m.pic; }
     if (m.t === 'patch') Object.assign(tv.stage, m.d);
     if (m.t === 'pause') tv.paused = m.on;
   });
@@ -40,9 +41,9 @@ export async function host() {
 }
 
 export async function party(n, opts = {}) {
-  const tv = await host();
-  const bots = [];
   const table = {};
+  const tv = await host(table);
+  const bots = [];
   for (let i = 0; i < n; i++) { bots.push(bot(url, tv.code, `P${i + 1}`, { pace: 12, table, ...opts })); await until(() => tv.players.length === i + 1, 3000, 'join'); }
   return { tv, bots, end() { bots.forEach((b) => b.close()); tv.ws.close(); } };
 }

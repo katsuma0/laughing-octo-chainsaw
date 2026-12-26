@@ -17,12 +17,16 @@ import peckingorder from './peckingorder.js';
 import slidingscale from './slidingscale.js';
 import letterrip from './letterrip.js';
 import copycat from './copycat.js';
+import squareeyes from './squareeyes.js';
+import goldfish from './goldfish.js';
+import crossedwires from './crossedwires.js';
+import blowncover from './blowncover.js';
 
 // The menu, one page per group. Order here is order on screen.
 export const GROUPS = [
-  { name: 'Have a laugh', games: [backtalk, baldfaced, pantsonfire, fingerpointing, artfraud] },
-  { name: 'Read the room', games: [samebrain, toughcall, oddduck, slidingscale, peckingorder, copycat] },
-  { name: 'Big brains', games: [knowitall, ballpark, digdeep, letterrip] },
+  { name: 'Have a laugh', games: [backtalk, baldfaced, pantsonfire, fingerpointing, artfraud, crossedwires] },
+  { name: 'Read the room', games: [samebrain, blowncover, toughcall, oddduck, slidingscale, peckingorder, copycat] },
+  { name: 'Big brains', games: [knowitall, ballpark, digdeep, squareeyes, goldfish, letterrip] },
   { name: 'Quick hands', games: [popquiz, shortfuse, wetpaint, butterfingers] },
 ];
 

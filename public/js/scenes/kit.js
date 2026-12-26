@@ -6,7 +6,28 @@ import { Ink } from '../ink.js';
 export const face = (tv, id, mood) => avatar(tv.player(id).avatar, mood);
 export const who = (tv, id, mood) => h('div.who', h('div.f', face(tv, id, mood)), h('span', tv.player(id).name));
 export const mini = (tv, id, mood) => h('div.mini', { title: tv.player(id).name }, face(tv, id, mood));
-export const later = () => { const t = []; return { at: (ms, fn) => t.push(setTimeout(fn, ms)), clear: () => t.forEach(clearTimeout) }; };
+
+// Timers that stand still while the game is paused.
+const waiting = new Set();
+let still = false;
+const arm = (t) => { t.at = performance.now(); t.id = setTimeout(() => { waiting.delete(t); t.fn(); }, t.left); };
+export const later = () => {
+  const mine = [];
+  return {
+    at(ms, fn) { const t = { left: Math.max(0, ms), fn }; mine.push(t); waiting.add(t); if (!still) arm(t); },
+    clear() { mine.forEach((t) => { clearTimeout(t.id); waiting.delete(t); }); mine.length = 0; },
+  };
+};
+/** Pause or resume everything that moves on the TV. */
+export function freeze(on) {
+  if (on === still) return;
+  still = on;
+  for (const t of waiting) if (on) { clearTimeout(t.id); t.left -= performance.now() - (t.at || performance.now()); } else arm(t);
+  if (on) held = document.querySelector('#stage').getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
+  held.forEach((a) => (on ? a.pause() : a.play()));
+  if (!on) held = [];
+}
+let held = [];
 
 export function picture(strokes, replay = true) {
   const canvas = h('canvas');

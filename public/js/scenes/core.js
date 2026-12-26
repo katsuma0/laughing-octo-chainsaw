@@ -157,12 +157,14 @@ export default {
   },
 
   intro(tv, d) {
+    const T = later();
     const art = h('div.pic', poster(d.game));
     const title = chars(d.name);
     const steps = d.how.map((s, i) => h('li', h('b', `${i + 1}`), h('span', s)));
     return {
       el: h('div', art, h('div.txt', title, h('ol', steps))),
-      enter(t) { pop(art, t, 900); popChars(title, t + 150, 45); tv.sfx.good(); steps.forEach((s, i) => { anim(s, [{ transform: 'translateX(30rem)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: t + 1100 + i * 1500 }); setTimeout(() => tv.sfx.pop(i), t + 1100 + i * 1500); }); },
+      enter(t) { pop(art, t, 900); popChars(title, t + 150, 45); tv.sfx.good(); steps.forEach((s, i) => { anim(s, [{ transform: 'translateX(30rem)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: t + 1100 + i * 1500 }); T.at(t + 1100 + i * 1500, () => tv.sfx.pop(i)); }); },
+      destroy: T.clear,
     };
   },
 

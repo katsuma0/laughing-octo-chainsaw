@@ -12,8 +12,12 @@ import { ranks } from './ranks.js';
 import { scales } from './scales.js';
 import { starters } from './starters.js';
 import { secrets } from './secrets.js';
+import { pictures } from './pictures.js';
+import { wires } from './wires.js';
+import { places, openers } from './places.js';
 
 export const DECKS = {
   quips, finals, facts, quiz, numbers, drawWords, artTitles, ducks, minds,
   lists, likely, dilemmas, ranks, scales, starters, secrets,
+  pictures, wires, places, openers,
 };

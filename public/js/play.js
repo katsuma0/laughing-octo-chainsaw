@@ -220,7 +220,13 @@ export function nope(text) {
 async function wake() { try { await navigator.wakeLock?.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && phone.id) wake(); });
 // Fit above the on-screen keyboard instead of hiding behind it.
-window.visualViewport?.addEventListener('resize', () => { document.body.style.height = `${visualViewport.height}px`; scrollTo(0, 0); });
+const squeeze = () => {
+  document.body.style.height = `${visualViewport.height}px`;
+  document.body.classList.toggle('short', visualViewport.height < 440);
+  scrollTo(0, 0);
+  if (root.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'center' });
+};
+if (window.visualViewport) { visualViewport.addEventListener('resize', squeeze); squeeze(); }
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault());
 

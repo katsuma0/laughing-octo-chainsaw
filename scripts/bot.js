@@ -32,8 +32,8 @@ export function bot(url, code, name, { pace = 1500, onPad, table = {} } = {}) {
     text(p) {
       let i = p.start || 0;
       const go = () => wait(think(), () => put({ i, text: p.title === 'Match the room' ? pick(LINES.slice(0, 2)) : answer(p) }));
-      b.next = () => { if (++i < p.prompts.length) go(); };
-      b.retry = go;
+      b.fb = () => { if (++i < p.prompts.length) go(); };
+      b.nope = go;
       go();
     },
     // Holding the balloon or the bomb: mostly right, sometimes wrong, sometimes frozen.
@@ -44,12 +44,22 @@ export function bot(url, code, name, { pace = 1500, onPad, table = {} } = {}) {
         wait(think() * 1.2, () => { put({ live: w.slice(0, 3) }); put({ live: w }); put({ say: w }); });
       };
       hot = { ...p };
-      b.poke = take;
+      b.fb = (m) => { const held = hot.turn; Object.assign(hot, m); if (m.no || (m.turn && (m.turn !== held || m.letters))) take(); };
       take();
     },
     choice(p) {
       const ids = (p.people || p.options.map((o) => o.id)).filter((id) => !(p.off || []).includes(id));
       wait(think(), () => put(pick(ids)));
+    },
+    grid: (p) => wait(think(), () => put(Math.floor(Math.random() * p.cells.length))),
+    // Asks people things, gets bored and wants to vote, and once in a while takes a guess at the place.
+    spy(p) {
+      const s = { ...p };
+      const ask = () => { if (s.asker === b.id) wait(think() * 2, () => put({ ask: pick(s.people.filter((id) => id !== b.id && (id !== s.from || s.people.length < 3))) })); };
+      b.fb = (m) => { const was = s.asker; Object.assign(s, m); if (m.asker && m.asker !== was) ask(); };
+      ask();
+      wait(pace * (8 + Math.random() * 14), () => put({ ready: true }));
+      if (p.spy && Math.random() < 0.3) wait(pace * (6 + Math.random() * 8), () => put({ place: pick(p.places) }));
     },
     order: () => wait(think(), () => put([0, 1, 2, 3].sort(() => Math.random() - 0.5))),
     letters: (p) => wait(think() * 2, () => put({ a: p.cats.map(() => (Math.random() < 0.85 ? starting(p.letter) : '')), done: true })),
@@ -79,15 +89,13 @@ export function bot(url, code, name, { pace = 1500, onPad, table = {} } = {}) {
     if (m.t === 'p') send({ t: 'q', n: m.n });
     else if (m.t === 'you') { b.id = m.id; b.token = m.token; }
     else if (m.t === 'nojoin') b.errors.push(m.text || m.why);
-    else if (m.t === 'fb' && hot && b.pads.at(-1) === 'hot') {
-      const mine = hot.turn;
-      Object.assign(hot, m);
-      if (m.no || (m.turn && (m.turn !== mine || m.letters))) b.poke();
-    } else if (b.pads.at(-1) === 'text' && (m.t === 'fb' || m.t === 'nope')) (m.t === 'fb' ? b.next : b.retry)();
+    else if (m.t === 'fb') b.fb?.(m);
+    else if (m.t === 'nope') b.nope?.();
     else if (m.t === 'pad' && m.key !== key) {
       key = m.key;
       timers.forEach(clearTimeout);
       timers = [];
+      b.fb = b.nope = null;
       b.pads.push(m.type);
       onPad?.(m, b);
       play[m.type]?.(m);

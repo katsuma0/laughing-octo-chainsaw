@@ -11,6 +11,7 @@ export default {
     const head = h('div.head', h('div.f', face(tv, d.artist, 'happy')), h('p', `${tv.player(d.artist).name} is drawing`));
     letters(d.hint);
     return {
+      noPeek: true,
       el: h('div', pic.el, h('div.txt', head, hint, feed)),
       enter(t) { pop(pic.el, t); rise(head, t + 100); rise(hint, t + 200); },
       ink(m) { pic.ink.stream(m); },

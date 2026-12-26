@@ -110,6 +110,28 @@ const ART = {
     <g class="m2"><g transform="translate(128 82) rotate(8)">${cat(E, W)}</g></g>
     <g class="m1"><g transform="translate(74 122) rotate(-6) scale(1.120)">${cat(G, I)}</g></g>
     <path d="M150 154L186 150L190 186L154 190Z" fill="${W}"/><path d="M160 166L180 164M161 176L175 174.500" stroke="${I}" stroke-width="5" stroke-linecap="round"/>`,
+  squareeyes: `
+    <path d="M100 42L64 10M100 42L136 10" stroke="${I}" stroke-width="7" stroke-linecap="round"/><circle cx="64" cy="10" r="8" fill="${P}"/><circle cx="136" cy="10" r="8" fill="${P}"/>
+    <path d="M52 164L42 192M148 164L158 192" stroke="${I}" stroke-width="11" stroke-linecap="round"/>
+    <g class="m1"><rect x="12" y="38" width="176" height="134" rx="26" fill="${I}"/><rect x="26" y="52" width="148" height="106" rx="14" fill="${E}"/>
+      <path d="M42 68H88V114H42ZM112 68H158V114H112Z" fill="${W}"/><path d="M58 84H78V104H58ZM128 84H148V104H128Z" fill="${I}"/>
+      <path d="M70 126H80V136H120V126H130V146H70Z" fill="${G}"/></g>`,
+  goldfish: `
+    <path d="M56 42H144V54Q182 74 182 120Q182 170 134 186H66Q18 170 18 120Q18 74 56 54Z" fill="${W}"/><path d="M31 92H169Q174 104 174 120Q174 164 130 178H70Q26 164 26 120Q26 104 31 92Z" fill="${P}"/><path d="M50 36H150V48H50Z" fill="${I}"/>
+    <g class="m1"><path d="M134 134Q152 112 166 110Q160 134 166 158Q152 154 134 134Z" fill="${G}" stroke="${I}" stroke-width="6" stroke-linejoin="round"/><path d="M46 134Q58 104 94 104Q124 104 142 134Q124 162 94 162Q58 162 46 134Z" fill="${G}" stroke="${I}" stroke-width="6" stroke-linejoin="round"/><path d="M84 105Q98 88 114 109" fill="${G}" stroke="${I}" stroke-width="6" stroke-linejoin="round"/>
+      <circle cx="72" cy="126" r="11" fill="${W}"/><circle cx="69" cy="124" r="5" fill="${I}"/><path d="M58 145Q64 141 70 145M98 122Q108 134 98 146" stroke="${I}" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+    <g class="m2"><circle cx="44" cy="106" r="6" fill="${W}"/><circle cx="56" cy="84" r="4" fill="${P}"/></g><path d="M88 14Q88 4 98 4Q110 4 108 14Q106 20 98 22V26M98 33V34" stroke="${I}" stroke-width="7" stroke-linecap="round" fill="none"/>`,
+  crossedwires: `
+    <path d="M56 134C104 128 40 62 92 54C150 46 172 130 118 142C66 154 58 92 100 92C134 92 118 66 138 62" stroke="${I}" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <g class="m1"><g transform="translate(40 146) rotate(-24)"><rect x="-28" y="-38" width="56" height="76" rx="8" fill="${W}"/><path d="M-28 -24H28V-14H-28ZM-28 14H28V24H-28Z" fill="${G}"/><circle cx="-10" cy="-2" r="5" fill="${I}"/><circle cx="12" cy="-2" r="5" fill="${I}"/></g></g>
+    <g class="m2"><g transform="translate(158 54) rotate(-22)"><rect x="-28" y="-38" width="56" height="76" rx="8" fill="${E}"/><path d="M-28 -24H28V-14H-28ZM-28 14H28V24H-28Z" fill="${G}"/><circle cx="-12" cy="-2" r="5" fill="${W}"/><circle cx="10" cy="-2" r="5" fill="${W}"/></g></g>
+    <path d="M58 24L64 36M78 14L78 28M38 40L50 48" stroke="${W}" stroke-width="7" stroke-linecap="round"/>`,
+  blowncover: `
+    <path d="M60 60H140V112H60Z" fill="${G}"/>
+    <g class="m1"><path d="M58 50Q54 8 80 12Q100 22 120 12Q146 8 142 50Z" fill="${I}"/><path d="M57 38H143L144 52H56Z" fill="${P}"/><path d="M18 58Q100 38 182 58Q178 76 100 74Q22 76 18 58Z" fill="${I}"/></g>
+    <g class="m3"><path d="M100 98L186 88V188L100 198L14 188V88Z" fill="${W}"/><path d="M100 98V198" stroke="${I}" stroke-width="5"/>
+      <path d="M28 100L86 107V120L28 113ZM114 107L172 100V113L114 120Z" fill="${I}"/><path d="M28 160L86 167M28 174L86 181M114 167L172 160M114 181L172 174" stroke="${I}" stroke-width="5" stroke-linecap="round"/></g>
+    <circle cx="66" cy="138" r="17" fill="${I}"/><circle cx="134" cy="138" r="17" fill="${I}"/><circle cx="70" cy="138" r="9" fill="${W}"/><circle cx="138" cy="138" r="9" fill="${W}"/><circle cx="73" cy="138" r="4" fill="${I}"/><circle cx="141" cy="138" r="4" fill="${I}"/>`,
 };
 
 export const poster = (id) => svg(`<svg class="poster" viewBox="0 0 200 200" aria-hidden="true">${ART[id] || ''}</svg>`);

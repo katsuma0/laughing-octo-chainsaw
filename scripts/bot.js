@@ -1,6 +1,6 @@
 import WebSocket from 'ws';
 import { LISTS } from '../server/lists.js';
-import { fitting } from '../server/words.js';
+import { fitting, starting } from '../server/words.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const LINES = ['a damp sandwich', 'my uncle', 'forty geese', 'a polite ghost', 'soup', 'the moon', 'seven spoons', 'a tiny hat', 'regret', 'cheese', 'pizza', 'dog'];
@@ -17,8 +17,9 @@ export function bot(url, code, name, { pace = 1500, onPad, table = {} } = {}) {
   let timers = [];
   let key = null;
   let hot = null;
-  let last = null;
   const answer = (p) => {
+    if (p.secret?.note) { table.secret = p.secret.word; return pick(LINES).split(' ').pop(); }
+    if (p.title === 'One guess') return Math.random() < 0.5 ? table.secret : pick(LINES);
     if (p.letters) return pick(fitting(p.letters).filter((w) => w.length < 10));
     const list = LISTS.find((l) => l.ask === (p.title && LISTS.some((x) => x.ask === p.title) ? p.title : p.prompts?.[0]));
     return list && Math.random() < 0.85 ? pick(list.items).name : pick(LINES);
@@ -28,7 +29,13 @@ export function bot(url, code, name, { pace = 1500, onPad, table = {} } = {}) {
   const put = (v) => send({ t: 'in', key, v });
 
   const play = {
-    text: (p) => p.prompts.forEach((_, i) => i >= (p.start || 0) && wait(think() * (i + 1), () => put({ i, text: p.title === 'Match the room' ? pick(LINES.slice(0, 2)) : answer(p) }))),
+    text(p) {
+      let i = p.start || 0;
+      const go = () => wait(think(), () => put({ i, text: p.title === 'Match the room' ? pick(LINES.slice(0, 2)) : answer(p) }));
+      b.next = () => { if (++i < p.prompts.length) go(); };
+      b.retry = go;
+      go();
+    },
     // Holding the balloon or the bomb: mostly right, sometimes wrong, sometimes frozen.
     hot(p) {
       const take = () => {
@@ -44,6 +51,9 @@ export function bot(url, code, name, { pace = 1500, onPad, table = {} } = {}) {
       const ids = (p.people || p.options.map((o) => o.id)).filter((id) => !(p.off || []).includes(id));
       wait(think(), () => put(pick(ids)));
     },
+    order: () => wait(think(), () => put([0, 1, 2, 3].sort(() => Math.random() - 0.5))),
+    letters: (p) => wait(think() * 2, () => put({ a: p.cats.map(() => (Math.random() < 0.85 ? starting(p.letter) : '')), done: true })),
+    object: (p) => wait(think(), () => put(Math.random() < 0.4 ? [pick(p.answers).id] : [])),
     slider: (p) => wait(think(), () => put(p.min + Math.random() * (p.max - p.min))),
     draw: () => wait(think(), () => put({ ink: doodle() })),
     guess() { const go = () => { put(table.word && Math.random() < 0.3 ? table.word : pick(LINES)); wait(think() * 1.5, go); }; wait(think(), go); },
@@ -73,9 +83,8 @@ export function bot(url, code, name, { pace = 1500, onPad, table = {} } = {}) {
       const mine = hot.turn;
       Object.assign(hot, m);
       if (m.no || (m.turn && (m.turn !== mine || m.letters))) b.poke();
-    } else if (m.t === 'nope' && b.pads.at(-1) === 'text') wait(think(), () => put({ i: 0, text: answer(last) }));
+    } else if (b.pads.at(-1) === 'text' && (m.t === 'fb' || m.t === 'nope')) (m.t === 'fb' ? b.next : b.retry)();
     else if (m.t === 'pad' && m.key !== key) {
-      last = m;
       key = m.key;
       timers.forEach(clearTimeout);
       timers = [];

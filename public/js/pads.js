@@ -80,7 +80,9 @@ export const PADS = {
     const left = h('small');
     const send = h('button.cta', { onclick: () => submit() }, 'Send');
     const step = d.prompts.length > 1 && h('p.step');
-    const secret = d.secret && h(`div.secret${d.secret.duck ? '.duck' : ''}`, h('small', `Topic: ${d.secret.topic}`), h('b', d.secret.duck ? "You're the odd duck" : d.secret.word), h('small', d.secret.duck ? "You don't know the word" : 'Keep it secret'));
+    const secret = d.secret && h(`div.secret${d.secret.duck ? '.duck' : ''}`, h('small', d.secret.note || `Topic: ${d.secret.topic}`), h('b', d.secret.duck ? "You're the odd duck" : d.secret.word), h('small', d.secret.duck ? "You don't know the word" : 'Keep it secret'));
+    const scale = d.scale && h('div.mark', h('div.bar', h('i', { style: { left: `${d.scale.at}%` } })), h('div.ends', h('span', d.scale.ends[0]), h('span', d.scale.ends[1])));
+    const ideas = d.ideas && h('p.ideas', h('b', 'Stuck? '), `Try ${d.ideas.slice(0, -1).join(', ')} or ${d.ideas.at(-1)}.`);
     const count = () => { left.textContent = d.max - box.value.length; send.disabled = !box.value.trim(); };
     const show = () => { q.replaceChildren(...gapped(d.prompts[i])); if (step) step.textContent = `${i + 1} of ${d.prompts.length}`; box.value = ''; count(); };
     function submit(late) {
@@ -98,7 +100,7 @@ export const PADS = {
     box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
     show();
     return {
-      el: h('div.stack.typing', h('div', h('p.kick', d.title || '', step), secret, q), h('div.entry', box, left), send),
+      el: h('div.stack.typing', h('div', h('p.kick', d.title || '', step), secret, scale, q), h('div.entry', box, left), send, ideas),
       enter: () => { if (matchMedia('(pointer: fine)').matches) box.focus(); },
       refused() { sent = false; send.textContent = 'Send'; count(); box.select(); },
       expire: () => submit(true),
@@ -179,7 +181,8 @@ export const PADS = {
       onclick() { if (done) return; done = true; ph.put(o.id); ph.buzz(); btns.forEach((b) => b.classList.toggle('no', b !== this)); this.classList.add('yes'); },
     }, o.face !== undefined && h('div.f', avatar(o.face)), h('span', o.text), off.has(o.id) && h('small', 'yours')));
     btns.forEach((b, i) => rise(b, i * 30, '24px'));
-    return { el: h('div.stack', h('h2', gapped(d.title)), h(`div.opts${d.quad ? '.quad' : ''}${opts.length > 5 && Math.max(...opts.map((o) => o.text.length)) < 18 ? '.two' : opts.length < 5 && !d.quad ? '.few' : ''}`, btns)) };
+    const shape = d.quad ? 'quad' : d.halves ? 'halves' : d.people && opts.length > 4 ? 'two.people' : opts.length > 5 && Math.max(...opts.map((o) => o.text.length)) < 15 ? 'two' : opts.length < 5 ? 'few' : 'some';
+    return { el: h('div.stack.fill', h('h2', gapped(d.title)), h(`div.opts.${shape}`, btns)) };
   },
 
   slider(ph, d) {
@@ -187,7 +190,7 @@ export const PADS = {
     let v = d.min + Math.round(range / 2 / d.step) * d.step;
     let touched = false;
     let sent = false;
-    const show = () => { out.textContent = d.year ? v : num(v); fill.style.transform = `scaleX(${(v - d.min) / range})`; knob.style.left = `${((v - d.min) / range) * 100}%`; track.setAttribute('aria-valuenow', v); };
+    const show = () => { out.textContent = d.ends ? '' : d.year ? v : num(v); fill.style.transform = `scaleX(${(v - d.min) / range})`; knob.style.left = `${((v - d.min) / range) * 100}%`; track.setAttribute('aria-valuenow', v); };
     const set = (n) => { v = Math.max(d.min, Math.min(d.max, d.min + Math.round((n - d.min) / d.step) * d.step)); touched = true; show(); };
     const out = h('div.value');
     const fill = h('i');
@@ -202,10 +205,59 @@ export const PADS = {
     const go = h('button.cta', { onclick: submit }, 'Lock it in');
     show();
     return {
-      el: h('div.stack', h('h2', d.title), h('div.dialer', out, h('p', d.unit || (d.year ? 'year' : '')), track, h('div.ends', h('span', d.year ? d.min : num(d.min)), h('span', d.year ? d.max : num(d.max))), h('div.nudge', h('button', { 'aria-label': 'Lower', ...nudge(-1) }, '−'), h('button', { 'aria-label': 'Higher', ...nudge(1) }, '+'))), go),
+      el: d.ends ? h('div.stack', h('h2', d.title), h('div.dialer.words', h('div.ends', h('span', d.ends[0]), h('span', d.ends[1])), track, h('p', 'Drag it to where you think it belongs')), go)
+        : h('div.stack', h('h2', d.title), h('div.dialer', out, h('p', d.unit || (d.year ? 'year' : '')), track, h('div.ends', h('span', d.year ? d.min : num(d.min)), h('span', d.year ? d.max : num(d.max))), h('div.nudge', h('button', { 'aria-label': 'Lower', ...nudge(-1) }, '−'), h('button', { 'aria-label': 'Higher', ...nudge(1) }, '+'))), go),
       expire: () => { if (touched) submit(); },
       destroy: () => clearInterval(rep),
     };
+  },
+
+  /** Tap things in order. Tap again to take one back. */
+  order(ph, d) {
+    let picked = [];
+    let sent = false;
+    const btns = d.items.map((text, i) => h('button.opt', { onclick: () => { if (sent) return; picked = picked.includes(i) ? picked.filter((x) => x !== i) : [...picked, i]; ph.buzz(); draw(); } }, h('b.num'), h('span', text)));
+    const go = h('button.cta', { onclick: () => { if (picked.length < btns.length) return; sent = true; ph.put(picked); go.disabled = true; go.textContent = 'Sent'; } }, 'Lock it in');
+    const draw = () => {
+      btns.forEach((b, i) => { const n = picked.indexOf(i); b.classList.toggle('set', n >= 0); b.firstChild.textContent = n >= 0 ? n + 1 : ''; });
+      go.disabled = picked.length < btns.length;
+    };
+    draw();
+    btns.forEach((b, i) => rise(b, i * 40, '24px'));
+    return {
+      el: h('div.stack.fill', h('div', h('p.kick', d.sub), h('h2', d.title)), h('div.opts.few', btns), go),
+      // Out of time: whatever's left goes in as it stands.
+      expire: () => { if (sent || !picked.length) return; picked = [...picked, ...d.items.map((_, i) => i).filter((i) => !picked.includes(i))]; draw(); go.click(); },
+    };
+  },
+
+  /** One letter, five boxes. Half-finished lists are saved as you go. */
+  letters(ph, d) {
+    let sent = false;
+    const boxes = d.cats.map((c, i) => h('input', { type: 'text', maxLength: 26, placeholder: `${d.letter}…`, 'aria-label': c, autocomplete: 'off', autocapitalize: 'words', enterKeyHint: i < d.cats.length - 1 ? 'next' : 'done' }));
+    const all = () => boxes.map((b) => b.value.trim());
+    const save = drip(700, () => ph.send({ t: 'in', v: { a: all() } }));
+    const submit = () => { if (sent) return; sent = true; ph.put({ a: all(), done: true }); ph.buzz(); go.disabled = true; go.textContent = 'Sent'; };
+    const go = h('button.cta', { onclick: submit }, 'Pencil down');
+    const rows = boxes.map((b, i) => {
+      b.addEventListener('input', () => { rows[i].classList.toggle('bad', Boolean(b.value.trim()) && !starts(b.value, d.letter)); save.poke(); });
+      b.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; e.preventDefault(); if (boxes[i + 1]) boxes[i + 1].focus(); else if (all().every(Boolean)) submit(); });
+      return h('label', h('span', d.cats[i]), b);
+    });
+    return { el: h('div.stack.sheet5', h('h2', 'Starts with ', h('b', d.letter)), h('div.rows', rows), go), enter: () => { if (matchMedia('(pointer: fine)').matches) boxes[0].focus(); }, resync: () => { if (sent) ph.put({ a: all(), done: true }); else save.poke(); }, expire: submit };
+  },
+
+  /** Read everybody's answers and cross out the cheeky ones. */
+  object(ph, d) {
+    const no = new Set();
+    let sent = false;
+    const btns = d.answers.map((a) => h('button.opt', { disabled: a.mine, onclick() { if (sent) return; no.has(a.id) ? no.delete(a.id) : no.add(a.id); this.classList.toggle('cross', no.has(a.id)); ph.buzz(); draw(); } }, h('div.f', avatar(ph.player(a.id).avatar)), h('span', a.text), a.mine && h('small', 'yours')));
+    const go = h('button.cta', { onclick: () => submit() });
+    const submit = () => { if (sent) return; sent = true; ph.put([...no]); go.disabled = true; };
+    const draw = () => { go.textContent = no.size ? 'Rip it up' : 'All fine'; };
+    draw();
+    btns.forEach((b, i) => rise(b, i * 25, '20px'));
+    return { el: h('div.stack.fill', h('div', h('p.kick', 'Tap anything that shouldn’t count'), h('h2', d.title)), h('div.opts.list2', btns), go), expire: submit };
   },
 
   // ------------------------------------------------------------------ drawing
@@ -321,6 +373,9 @@ export const PADS = {
     return { el, noClock: true, resync() {}, destroy: cancel };
   },
 };
+
+/** "The Beatles" starts with B as well as T. */
+const starts = (text, letter) => { const t = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); return [t, t.replace(/^(the|an?)\s+/i, '')].some((x) => x[0]?.toUpperCase() === letter); };
 
 /** Canvas plus colours, nibs, undo and clear. */
 function sketch({ strokes = [], start, more, end, undo, clear }) {

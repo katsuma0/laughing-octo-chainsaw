@@ -171,7 +171,7 @@ export default {
     title.style.fontSize = fit('x'.repeat(Math.max(...(d.title || '').split(' ').map((w) => w.length))), [[10, '17rem'], [99, '14rem']]);
     const sub = d.sub && h('p', d.sub);
     const f = d.face && h('div.f', face(tv, d.face, 'happy'));
-    return { el: h('div', f, title, sub), noPeek: true, enter(t) { if (f) pop(f, t); popChars(title, t + 80); if (sub) rise(sub, t + 420, '3rem'); tv.sfx.thud(); } };
+    return { el: h(`div${d.crowd ? '.low' : ''}`, f, title, sub), noPeek: !d.crowd, enter(t) { if (f) pop(f, t); popChars(title, t + 80); if (sub) rise(sub, t + 420, '3rem'); tv.sfx.thud(); } };
   },
 
   // ------------------------------------------------------------------ everyone's typing

@@ -4,5 +4,7 @@ import quiz from './quiz.js';
 import draw from './draw.js';
 import thumbs from './thumbs.js';
 import passing from './passing.js';
+import people from './people.js';
+import clever from './clever.js';
 
-export const SCENES = { ...core, ...words, ...quiz, ...draw, ...thumbs, ...passing };
+export const SCENES = { ...core, ...words, ...quiz, ...draw, ...thumbs, ...passing, ...people, ...clever };

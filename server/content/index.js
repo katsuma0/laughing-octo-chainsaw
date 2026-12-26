@@ -6,5 +6,14 @@ import { drawWords, artTitles } from './drawing.js';
 import { ducks } from './ducks.js';
 import { minds } from './minds.js';
 import { LISTS as lists } from '../lists.js';
+import { likely } from './likely.js';
+import { dilemmas } from './dilemmas.js';
+import { ranks } from './ranks.js';
+import { scales } from './scales.js';
+import { starters } from './starters.js';
+import { secrets } from './secrets.js';
 
-export const DECKS = { quips, finals, facts, quiz, numbers, drawWords, artTitles, ducks, minds, lists };
+export const DECKS = {
+  quips, finals, facts, quiz, numbers, drawWords, artTitles, ducks, minds,
+  lists, likely, dilemmas, ranks, scales, starters, secrets,
+};

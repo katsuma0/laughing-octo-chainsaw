@@ -10,12 +10,19 @@ import oddduck from './oddduck.js';
 import popquiz from './popquiz.js';
 import digdeep from './digdeep.js';
 import shortfuse from './shortfuse.js';
+import fingerpointing from './fingerpointing.js';
+import toughcall from './toughcall.js';
+import pantsonfire from './pantsonfire.js';
+import peckingorder from './peckingorder.js';
+import slidingscale from './slidingscale.js';
+import letterrip from './letterrip.js';
+import copycat from './copycat.js';
 
 // The menu, one page per group. Order here is order on screen.
 export const GROUPS = [
-  { name: 'Have a laugh', games: [backtalk, baldfaced, artfraud] },
-  { name: 'Read the room', games: [samebrain, oddduck] },
-  { name: 'Big brains', games: [knowitall, ballpark, digdeep] },
+  { name: 'Have a laugh', games: [backtalk, baldfaced, pantsonfire, fingerpointing, artfraud] },
+  { name: 'Read the room', games: [samebrain, toughcall, oddduck, slidingscale, peckingorder, copycat] },
+  { name: 'Big brains', games: [knowitall, ballpark, digdeep, letterrip] },
   { name: 'Quick hands', games: [popquiz, shortfuse, wetpaint, butterfingers] },
 ];
 

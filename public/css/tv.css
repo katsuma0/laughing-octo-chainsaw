@@ -371,6 +371,144 @@ body:has(.s-easel) #peek { display: none; }
 .found b { display: block; font-family: var(--display); font-weight: 400; overflow-wrap: anywhere; }
 .found span { font-size: 2.4rem; }
 
+/* ---------------------------------------------------------------- Finger Pointing */
+.s-point { justify-content: flex-start; padding: 5rem 6rem 0; gap: 1rem; }
+.marks { position: absolute; inset: auto 4rem 4rem; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 30rem)); justify-content: center; }
+.mark { position: relative; display: grid; justify-items: center; font-weight: 700; font-size: 3rem; line-height: 1.2; }
+.mark > .f { width: 16rem; height: 16rem; transform-origin: 50% 100%; }
+.mark > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 1rem; }
+.mark.dim { --fg: var(--paper); }
+.mark .stamp { top: auto; right: auto; bottom: 4.6rem; font-size: 4rem; background: var(--gold); color: var(--ink); white-space: nowrap; }
+.pile { position: absolute; left: 50%; bottom: 20.6rem; }
+.finger { position: absolute; width: 19rem; left: -7rem; bottom: calc(var(--i) * var(--step)); display: flex; align-items: center; gap: .6rem; }
+.finger svg { width: 8.6rem; height: 11.4rem; flex: none; }
+.finger .f { width: 7.4rem; height: 7.4rem; flex: none; margin-top: -4.4rem; }
+.finger .f svg { width: 100%; height: 100%; }
+.finger .pts { left: 8.6rem; right: auto; bottom: .4rem; font-size: 2.8rem; background: var(--gold); color: var(--ink); padding: .6rem 1.4rem .9rem; }
+
+/* ---------------------------------------------------------------- Tough Call */
+.s-split { padding: 0; display: block; }
+.half { position: absolute; inset: 0; background: var(--bg); color: var(--fg); }
+.half .mid { position: absolute; left: 0; top: 14rem; bottom: 22rem; width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4rem; }
+.half h1 { width: 82rem; line-height: 1.04; }
+.half .crowd { width: 82rem; min-height: 12rem; flex-wrap: wrap; gap: 0 .6rem; }
+.half .mini { width: 11rem; height: 11rem; margin: 0; }
+.half .pts { bottom: -1.6rem; right: 50%; translate: 50% 0; font-size: 2.8rem; padding: .6rem 1.4rem .9rem; }
+.half.r .pts { background: var(--gold); color: var(--ink); }
+.chooser { width: 26rem; height: 26rem; flex: none; }
+.or { position: absolute; left: -8rem; top: calc(50% - 12rem); width: 16rem; height: 16rem; }
+.or b { width: 100%; height: 100%; border-radius: 50%; background: var(--gold); color: var(--ink); display: grid; place-items: center; font: 400 7rem/1 var(--display); padding-bottom: 1rem; }
+.s-split .line { position: absolute; top: 5rem; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 1.6rem; background: var(--ink); color: var(--paper); border-radius: 99rem; padding: 1rem 4.4rem 1rem 1.4rem; font: 400 4.6rem/1 var(--display); white-space: nowrap; }
+.s-split .line span { padding: .4rem 0 1rem 0; }
+.s-split .line:not(:has(.f)) { padding-left: 4.4rem; }
+.s-split .line .f { width: 9rem; height: 9rem; }
+
+/* ---------------------------------------------------------------- Pants on Fire */
+.s-fibs { flex-direction: row; justify-content: flex-start; gap: 7rem; padding: 4rem 9rem 20rem 8rem; }
+.liar { position: relative; width: 44rem; flex: none; display: grid; justify-items: center; font: 400 5rem/1 var(--display); gap: 1.6rem; }
+.liar .f { width: 34rem; height: 34rem; position: relative; z-index: 1; }
+.legs { position: relative; width: 26rem; height: 21.6rem; margin: -7rem auto 0; }
+.liar > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: .8rem; }
+.liar .pts { right: -3rem; bottom: auto; top: 1rem; font-size: 5rem; padding: 1.2rem 2.6rem 1.8rem; z-index: 3; }
+.s-fibs .txt { flex: 1; min-width: 0; display: grid; gap: 3.4rem; text-align: left; }
+.s-fibs .kick { font: 400 5.4rem/1 var(--display); min-height: 5.4rem; }
+.s-fibs .opt { position: relative; background: var(--paper); color: var(--ink); border-radius: 3rem; min-height: 17rem; padding: 2rem 4rem; display: flex; align-items: center; justify-content: space-between; gap: 2.4rem; font-weight: 700; line-height: 1.1; }
+.s-fibs .opt .say { overflow-wrap: anywhere; }
+.s-fibs .opt .crowd { flex-wrap: wrap; justify-content: flex-end; max-width: 34rem; flex: none; position: relative; z-index: 2; }
+.s-fibs .mini { width: 8.8rem; height: 8.8rem; margin: 0 -.4rem; }
+.s-fibs .mini .pts { font-size: 2.6rem; padding: .5rem 1.3rem .8rem; bottom: -2rem; }
+.s-fibs .opt.true { background: var(--green); color: var(--paper); }
+.s-fibs .opt.lie { background: var(--ink); color: var(--paper); z-index: 2; }
+.s-fibs .stamp { background: var(--gold); color: var(--ink); top: -2.4rem; right: 3rem; }
+.fire { position: absolute; left: 1rem; right: 1rem; bottom: 100%; display: flex; justify-content: space-around; margin-bottom: -4.4rem; z-index: -1; }
+.fire i { width: 9.4rem; height: 12.6rem; margin: 0 -1rem; transform-origin: 50% 100%; animation: flicker .5s calc(var(--i) * -.13s) ease-in-out infinite alternate; }
+.fire .flame { width: 100%; height: 100%; }
+@keyframes flicker { 0% { transform: scale(.86, .7) skewX(-6deg); } 100% { transform: scale(1.06, 1.16) skewX(6deg); } }
+.legs .fire { bottom: 5rem; margin: 0; z-index: 2; left: -1rem; right: -1rem; }
+.legs .fire i { width: 11rem; height: 14rem; }
+
+/* ---------------------------------------------------------------- Pecking Order */
+.s-ranks { justify-content: flex-start; padding: 6rem 9rem 0; gap: 1rem; }
+.ladder { position: absolute; left: calc(50% - 40rem); top: 32rem; width: 72rem; height: 72rem; }
+.ladder > * { position: absolute; left: 0; top: 0; }
+.pecked { width: 72rem; height: 14.6rem; background: var(--paper); color: var(--ink); border-radius: 3.4rem; display: grid; place-content: center; font-family: var(--display); line-height: 1; padding: 0 3rem 1rem; will-change: transform; }
+.pecked.top { background: var(--green); color: var(--paper); }
+.ladder .no { left: -15rem; width: 12rem; height: 12rem; margin-top: 1.3rem; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font: 400 6rem/1 var(--display); padding-bottom: .8rem; }
+.ladder .crowd { left: 74.6rem; height: 14.6rem; align-items: center; }
+.ladder .mini { width: 9rem; height: 9rem; margin: 0 -1.5rem 0 0; }
+.ladder .pts { font-size: 2.6rem; padding: .5rem 1.3rem .8rem; bottom: -2rem; right: -.6rem; }
+.boss { position: absolute; left: 4rem; bottom: 5rem; width: 34rem; display: grid; justify-items: center; font: 400 4.4rem/1.1 var(--display); }
+.boss .f { width: 26rem; height: 26rem; }
+.boss .pts { right: 1rem; bottom: 6rem; font-size: 4.4rem; }
+.crowded .boss { visibility: hidden; }
+
+/* ---------------------------------------------------------------- Sliding Scale */
+.s-plank { justify-content: flex-start; padding: 5rem 9rem 0; gap: .6rem; }
+.s-plank .tip { font: 400 4.4rem/1 var(--display); color: var(--fg); }
+.saw { position: absolute; left: 50%; top: 68rem; width: 0; height: 0; }
+.plank { position: absolute; left: -78rem; top: 0; width: 156rem; height: 12rem; transform-origin: 50% 100%; }
+.rocking .plank { animation: rock 3.4s ease-in-out infinite alternate; }
+@keyframes rock { from { transform: rotate(-2.4deg); } to { transform: rotate(2.4deg); } }
+.deck { position: absolute; inset: 0; background: var(--paper); color: var(--ink); border-radius: 3rem; display: flex; justify-content: space-between; align-items: center; padding: 0 4rem 1rem; font: 400 5.4rem/1 var(--display); }
+.pivot { position: absolute; left: -13rem; top: 11.4rem; width: 26rem; height: 20.8rem; }
+.hill { position: absolute; bottom: 11.6rem; width: 0; height: 0; visibility: hidden; }
+.hill i { position: absolute; bottom: 0; transform-origin: 50% 100%; border-radius: 1.6rem 1.6rem 0 0; }
+.hill .z3 { height: 6rem; background: var(--pink); } .hill .z2 { height: 11rem; background: var(--gold); } .hill .z1 { height: 16rem; background: var(--paper); }
+.plank .on { position: absolute; bottom: 11.4rem; width: 0; z-index: 1; }
+.plank .on .f { position: absolute; left: -6rem; bottom: var(--up); width: 12rem; height: 12rem; }
+.plank .on i { position: absolute; left: -.4rem; bottom: 0; width: .8rem; height: calc(var(--up) + 3rem); background: var(--ink); }
+.plank .on.gone i { visibility: hidden; }
+.plank .on .pts { bottom: -1rem; right: 50%; translate: 50% 0; font-size: 2.6rem; padding: .5rem 1.3rem .8rem; }
+
+/* ---------------------------------------------------------------- Letter Rip */
+.leaf { background: var(--paper); color: var(--ink); display: grid; place-items: center; flex: none; }
+.leaf b { font-family: var(--display); font-weight: 400; line-height: 1; }
+.s-letter { flex-direction: row; gap: 9rem; padding: 6rem 9rem 26rem; }
+.s-letter .leaf { width: 56rem; height: 62rem; border-radius: 5rem; font-size: 46rem; padding-bottom: 4rem; }
+.s-letter ol { list-style: none; padding: 0; display: grid; gap: 1.8rem; text-align: left; }
+.s-letter li { display: flex; align-items: center; gap: 2.4rem; background: var(--ink); color: var(--paper); border-radius: 99rem; padding: 1.2rem 4.4rem 1.6rem 1.4rem; font: 400 4.4rem/1.05 var(--display); }
+.s-letter li b { flex: none; width: 8rem; height: 8rem; border-radius: 50%; background: var(--gold); color: var(--ink); display: grid; place-items: center; font-weight: 400; padding-bottom: .5rem; margin-top: .4rem; }
+.s-sheet { padding: 5rem 8rem 24rem; justify-content: flex-start; gap: 4rem; }
+.s-sheet .head { display: flex; align-items: center; gap: 4rem; align-self: stretch; text-align: left; }
+.s-sheet .leaf { width: 17rem; height: 18rem; border-radius: 2.4rem; font-size: 13rem; rotate: -4deg; padding-bottom: 1rem; }
+.s-sheet .q { font-size: 7.6rem; }
+.s-sheet .wall { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 46rem)); justify-content: center; gap: 4rem 3rem; width: 100%; }
+.slip { position: relative; background: var(--paper); color: var(--ink); border-radius: 2.6rem; height: 23rem; padding: 1.4rem 2rem; display: flex; flex-direction: column; align-items: center; }
+.slip .top { display: flex; align-items: center; gap: 1rem; font-size: 2.6rem; font-weight: 700; max-width: 100%; }
+.slip .top .f { width: 6.4rem; height: 6.4rem; flex: none; }
+.slip .top span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slip .say { font-family: var(--display); line-height: 1; margin: auto; overflow-wrap: anywhere; padding-bottom: 1rem; }
+.slip.blank { background: none; box-shadow: inset 0 0 0 .5rem var(--ink); }
+.slip.twin { background: var(--gold); }
+.slip .crowd { position: absolute; left: 0; right: 0; bottom: -3.6rem; z-index: 1; }
+.torn { position: relative; }
+.shred { position: absolute; inset: 0; animation: none !important; }
+body:not(.crowded) .s-sheet > .wall { translate: 0 6rem; }
+.s-sheet > .wall { transition: translate .6s var(--out); }
+
+/* ---------------------------------------------------------------- Copycat */
+.s-card.low { padding-bottom: 27rem; }
+.s-card.low .f { width: 24rem; height: 24rem; }
+.s-cats { gap: 5rem; padding: 5rem 8rem 23rem; }
+.s-cats .q { font-size: 7.6rem; }
+.s-cats .wall { display: flex; flex-wrap: wrap; justify-content: center; gap: 3.4rem 3rem; max-width: 172rem; }
+.cat { position: relative; width: 38rem; }
+.flip { position: relative; height: 17rem; border-radius: 2.8rem; background: var(--ink); display: grid; place-items: center; }
+.flip.up { background: var(--paper); color: var(--ink); }
+.flip.up .back, .flip:not(.up) .front { display: none; }
+.print { width: 11rem; height: 11rem; }
+.flip .say { font-family: var(--display); line-height: 1; padding: 0 1.4rem 1rem; overflow-wrap: anywhere; }
+.cat .by { display: flex; align-items: center; justify-content: center; gap: 1rem; font-size: 2.8rem; font-weight: 700; margin-top: .8rem; }
+.cat .by .f { width: 6.4rem; height: 6.4rem; }
+.cat .pts { bottom: 5.6rem; }
+.paw { position: absolute; left: 50%; bottom: 8rem; width: 21rem; height: 70rem; margin-left: -10.5rem; z-index: 3; }
+.cat.eaten .flip { visibility: hidden; }
+.cat.eaten::before { content: ''; position: absolute; inset: 0 0 auto; height: 17rem; border-radius: 2.8rem; box-shadow: inset 0 0 0 .5rem var(--ink); }
+.told { display: grid; gap: 1rem; justify-items: center; }
+.told .kick { font: 400 5rem/1 var(--display); }
+.eaten { font-size: 3.4rem; min-height: 1.3em; }
+.cat.eaten { font-size: inherit; }
+
 /* ---------------------------------------------------------------- scores */
 .s-scores, .s-podium { padding: 7rem 8rem 0; justify-content: space-between; }
 .s-scores .chars, .s-podium .chars { font-size: 12rem; }

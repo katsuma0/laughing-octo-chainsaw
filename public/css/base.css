@@ -46,3 +46,6 @@ svg { display: block; overflow: visible; }
 .av .eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.6s var(--blink, 0s) infinite; }
 @keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.1); } }
 @media (prefers-reduced-motion: reduce) { .av .eyes { animation: none; } }
+
+/* the silent film that stops screens going to sleep, see js/awake.js */
+.awake { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; z-index: -1; }

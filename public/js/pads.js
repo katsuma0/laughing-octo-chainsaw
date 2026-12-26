@@ -86,7 +86,7 @@ export const PADS = {
     const scale = d.scale && h('div.mark', h('div.bar', h('i', { style: { left: `${d.scale.at}%` } })), h('div.ends', h('span', d.scale.ends[0]), h('span', d.scale.ends[1])));
     const art = d.art && h('canvas.art');
     const script = d.script && h('div.dialogue', d.script.map(([name, line]) => h('p', { class: line === null ? 'gone' : '' }, h('b', `${name[0].toUpperCase()}${name.slice(1)}`), line === null ? h('i') : line)));
-    const ideas = d.ideas && h('p.ideas', h('b', 'Stuck? '), `Try ${d.ideas.slice(0, -1).join(', ')} or ${d.ideas.at(-1)}.`);
+    const ideas = d.ideas && h('p.ideas', h('b', 'Stuck? '), `Try ${d.ideas.slice(0, -1).join(', ')} or ${d.ideas[d.ideas.length - 1]}.`);
     const count = () => { left.textContent = d.max - box.value.length; send.disabled = !box.value.trim(); };
     const show = () => { q.replaceChildren(...gapped(d.prompts[i])); if (step) step.textContent = `${i + 1} of ${d.prompts.length}`; box.value = ''; count(); };
     function submit(late) {
@@ -365,7 +365,7 @@ export const PADS = {
       if (!touches.delete(e.pointerId)) return;
       if (touches.size) return;
       pin.classList.remove('up');
-      const last = flick.at(-1);
+      const last = flick[flick.length - 1];
       if (last && e.timeStamp - last[2] < 60) push = { x: flick.reduce((a, f) => a + f[0], 0) / flick.length, y: flick.reduce((a, f) => a + f[1], 0) / flick.length };
       redraw();
     };

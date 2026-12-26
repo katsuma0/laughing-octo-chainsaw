@@ -5,6 +5,7 @@ import { sfx, unlock, toggleMute, isMuted } from './sfx.js';
 import { SCENES } from './scenes/index.js';
 import { freeze } from './scenes/kit.js';
 import { wipe, clearAway } from './wipes.js';
+import { stayAwake, stir } from './awake.js';
 
 const $ = (s) => document.querySelector(s);
 const stageEl = $('#stage');
@@ -23,6 +24,7 @@ export const tv = {
   spent() { return stage?.timer ? 1 - Math.max(0, stage.paused ? pausedLeft : endsAt - performance.now()) / stage.ms : null; },
 };
 
+const HOUR = 60 * 60_000;
 let link = null;
 let stage = null; // latest stage message
 let scene = null; // mounted scene
@@ -49,8 +51,8 @@ function receive(m) {
       sessionStorage.setItem('rumpus-host', JSON.stringify({ code: m.code, token: m.token }));
       break;
     case 'address': tv.address = m; scene?.address?.(); break;
-    case 'room': room(m); break;
-    case 'stage': setStage(m); break;
+    case 'room': stir(HOUR); room(m); break;
+    case 'stage': stir(HOUR); setStage(m); break;
     case 'patch':
       if (!stage || m.key !== stage.key) return;
       Object.assign(stage, m.d);
@@ -260,6 +262,7 @@ addEventListener('keydown', (e) => {
 
 // ---------------------------------------------------------------- opening screen
 const splash = $('#splash');
+document.addEventListener('visibilitychange', () => { if (link) stayAwake(); });
 const go = h('button.cta', { onclick: begin }, sessionStorage.getItem('rumpus-host') ? 'Carry on' : 'Open the room');
 splash.append(
   h('div.cast', ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => h('div', { style: { '--i': i } }, avatar(i, i % 3 ? 'idle' : 'happy')))),
@@ -269,6 +272,7 @@ splash.append(
 go.focus();
 function begin() {
   unlock();
+  stayAwake();
   if (!new URLSearchParams(location.search).has('window')) document.documentElement.requestFullscreen?.().catch(() => {});
   sfx.good();
   anim(splash, [{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 600, easing: 'cubic-bezier(.6,0,.3,1)' }).onfinish = () => splash.remove();

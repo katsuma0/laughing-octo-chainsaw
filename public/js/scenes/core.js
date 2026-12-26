@@ -63,7 +63,7 @@ export default {
       for (let i = want; i < empties.length; i++) empties[i].remove();
       const on = players.filter((p) => p.here).length;
       const vip = players.find((p) => p.vip);
-      status.textContent = on < (min || 2) ? (on ? 'One more player and you can start' : 'Up to 8 players. Grab your phone.') : `${vip?.name}, pick a game on your phone`;
+      status.textContent = on < (min || 2) ? (on ? 'One more player and you can start' : 'Up to 8 players. Grab your phone.') : vip ? `${vip.name}, pick a game on your phone` : 'Unlock a phone to pick a game';
       pings();
     }
     function pings() {

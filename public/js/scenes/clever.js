@@ -6,6 +6,38 @@ const points = (n) => h('b.pts', `+${num(n)}`);
 const PAW = '<svg viewBox="0 0 120 400"><path d="M22 0H98V300Q98 360 60 360Q22 360 22 300Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="7"/><path d="M22 60H98V84H22ZM22 130H98V154H22ZM22 200H98V224H22Z" fill="var(--ink)"/><path d="M12 318Q12 290 38 290H82Q108 290 108 318Q108 362 84 366Q72 368 60 360Q48 368 36 366Q12 362 12 318Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="7"/><path d="M44 336V360M76 336V360" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/></svg>';
 const PRINT = '<svg class="print" viewBox="0 0 100 100"><g fill="var(--gold)"><ellipse cx="50" cy="66" rx="22" ry="18"/><ellipse cx="20" cy="46" rx="9" ry="12"/><ellipse cx="39" cy="30" rx="9" ry="12"/><ellipse cx="61" cy="30" rx="9" ry="12"/><ellipse cx="80" cy="46" rx="9" ry="12"/></g></svg>';
 
+/**
+ * Finds room for faces above these points (in order, left to right): how many rows up, and how far to lean sideways.
+ * A good clue bunches everybody on one spot, so past three high they fan out like flowers in a vase.
+ */
+function bunch(xs, gap) {
+  const ends = [];
+  const spots = xs.map((x) => {
+    let up = 0;
+    while (ends[up] !== undefined && x - ends[up] < gap) up++;
+    ends[up] = x;
+    return { up, lean: 0 };
+  });
+  if (ends.length <= 3) return spots;
+  const loose = xs.map((_, i) => i).filter((i) => spots[i].up);
+  for (const up of [1, 2]) {
+    const row = loose.filter((_, k) => k % 2 === up - 1);
+    // Push neighbours apart until they fit, each as little as possible.
+    const sets = [];
+    row.forEach((i, k) => {
+      let set = { sum: xs[i] - k * gap, n: 1 };
+      while (sets.length && sets[sets.length - 1].sum / sets[sets.length - 1].n > set.sum / set.n) {
+        const last = sets.pop();
+        set = { sum: last.sum + set.sum, n: last.n + set.n };
+      }
+      sets.push(set);
+    });
+    let k = 0;
+    for (const { sum, n } of sets) for (let j = 0; j < n; j++, k++) spots[row[k]] = { up, lean: sum / n + k * gap - xs[row[k]] };
+  }
+  return spots;
+}
+
 export default {
   // ------------------------------------------------------------------ Sliding Scale: a plank that takes sides
   plank(tv, d) {
@@ -28,15 +60,15 @@ export default {
       update(s, p) {
         if (p.pins) {
           saw.classList.remove('rocking');
-          const lanes = [];
-          [...p.pins].sort((a, b) => a.v - b.v).forEach((pin) => {
-            let lane = 0;
-            while (lanes[lane] !== undefined && x(pin.v) - lanes[lane] < 11.4) lane++;
-            lanes[lane] = x(pin.v);
-            const r = h('div.on', { style: { left: `calc(50% + ${x(pin.v)}rem)`, '--up': `${lane * 11}rem` } }, h('i'), h('div.f', face(tv, pin.id)));
-            riders.set(pin.id, r);
-            plank.append(r);
+          const pins = [...p.pins].sort((a, b) => a.v - b.v);
+          const spots = bunch(pins.map((pin) => x(pin.v)), 11.4);
+          pins.forEach((pin, i) => {
+            const [up, lean] = [spots[i].up * 11, spots[i].lean];
+            const stem = h('i', { style: { height: `${Math.hypot(lean, up + 4)}rem`, transform: `rotate(${Math.atan2(lean, up + 4)}rad)` } });
+            riders.set(pin.id, h('div.on', { style: { left: `calc(50% + ${x(pin.v)}rem)` } }, stem, h('div.f', { style: { left: `${lean - 6}rem`, bottom: `${up}rem` } }, face(tv, pin.id))));
           });
+          // Top row first, so stems pass behind the faces below.
+          plank.append(...pins.map((pin, i) => [spots[i].up, riders.get(pin.id)]).sort((a, b) => b[0] - a[0]).map(([, r]) => r));
           p.pins.forEach((pin, i) => { drop(riders.get(pin.id), i * 200, 80, 620); T.at(i * 200 + 350, () => tv.sfx.pop(i)); });
         }
         if (p.at === undefined) return;

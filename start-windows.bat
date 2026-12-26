@@ -13,6 +13,15 @@ if errorlevel 1 (
   exit /b 1
 )
 
+node -e "process.exit(parseInt(process.versions.node) < 18 ? 1 : 0)"
+if errorlevel 1 (
+  echo.
+  echo   This Node.js is too old. Install the latest from nodejs.org, then try again.
+  echo.
+  pause
+  exit /b 1
+)
+
 if not exist node_modules (
   echo   First time here, fetching a few bits...
   call npm install --no-audit --no-fund

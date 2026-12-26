@@ -457,11 +457,11 @@ body:not(.crowded) :is(.s-lineup, .s-quiz, .s-clues) > * { translate: 0 8rem; }
 .hill { position: absolute; bottom: 11.6rem; width: 0; height: 0; visibility: hidden; }
 .hill i { position: absolute; bottom: 0; transform-origin: 50% 100%; border-radius: 1.6rem 1.6rem 0 0; }
 .hill .z3 { height: 6rem; background: var(--pink); } .hill .z2 { height: 11rem; background: var(--gold); } .hill .z1 { height: 16rem; background: var(--paper); }
-.plank .on { position: absolute; bottom: 11.4rem; width: 0; z-index: 1; }
-.plank .on .f { position: absolute; left: -6rem; bottom: var(--up); width: 12rem; height: 12rem; }
-.plank .on i { position: absolute; left: -.4rem; bottom: 0; width: .8rem; height: calc(var(--up) + 3rem); background: var(--ink); }
+.plank .on { position: absolute; bottom: 11.4rem; width: 0; }
+.plank .on .f { position: absolute; width: 12rem; height: 12rem; }
+.plank .on i { position: absolute; left: -.4rem; bottom: 0; width: .8rem; background: var(--ink); transform-origin: 50% 100%; }
 .plank .on.gone i { visibility: hidden; }
-.plank .on .pts { bottom: -1rem; right: 50%; translate: 50% 0; font-size: 2.6rem; padding: .5rem 1.3rem .8rem; }
+.plank .on .pts { bottom: -1rem; right: 50%; translate: 50% 0; font-size: 2.6rem; padding: .5rem 1.3rem .8rem; z-index: 1; }
 
 /* ---------------------------------------------------------------- Letter Rip */
 .leaf { background: var(--paper); color: var(--ink); display: grid; place-items: center; flex: none; }

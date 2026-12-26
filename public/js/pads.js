@@ -185,7 +185,7 @@ export const PADS = {
       onclick() { if (done) return; done = true; ph.put(o.id); ph.buzz(); btns.forEach((b) => b.classList.toggle('no', b !== this)); this.classList.add('yes'); },
     }, o.pic ? pic(o.pic) : [o.face !== undefined && h('div.f', avatar(o.face)), h('span', o.text)], off.has(o.id) && h('small', 'yours')));
     btns.forEach((b, i) => rise(b, i * 30, '24px'));
-    const shape = opts[0]?.pic ? 'pics' : d.quad ? 'quad' : d.halves ? 'halves' : d.people && opts.length > 4 ? 'two.people' : opts.length > 5 && Math.max(...opts.map((o) => o.text.length)) < 15 ? 'two' : opts.length < 5 ? 'few' : 'some';
+    const shape = opts[0]?.pic ? 'pics' : d.quad ? 'quad' : d.halves ? 'halves' : d.people && opts.length > 4 ? 'two.people' : opts.length > 5 && Math.max(...opts.map((o) => o.text.length)) < 15 ? 'two' : opts.length < 5 ? 'few' : opts.length > 5 ? 'many' : 'some';
     return { el: h('div.stack.fill', h('h2', gapped(d.title)), h(`div.opts.${shape}`, btns)) };
   },
 
@@ -573,16 +573,19 @@ export const PADS = {
     const t0 = ph.now() - gone(d);
     let n = d.done || 0;
     const out = drip(40, () => ph.put({ n, ms: ph.now() - t0 }));
-    const count = h('h1', String(d.goal - n));
-    const fill = h('i', { style: { transform: `scaleY(${n / d.goal})` } });
-    const el = h('button.slab.churn', fill, count, h('p', 'Tap tap tap'));
+    // Two copies of the same words, so they change colour exactly where the butter reaches.
+    const counts = [h('h1'), h('h1')];
+    const layers = counts.map((c, k) => h(`div.layer${k ? '.on' : ''}`, c, h('p', 'Tap tap tap')));
+    layers[1].ariaHidden = 'true';
+    const draw = () => { for (const c of counts) c.textContent = d.goal - n; layers[1].style.clipPath = `inset(${100 - (n / d.goal) * 100}% 0 0 0)`; };
+    const el = h('button.slab.churn', layers);
+    draw();
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       if (n >= d.goal) return;
       n++;
-      count.textContent = d.goal - n;
-      fill.style.transform = `scaleY(${n / d.goal})`;
-      count.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], 90);
+      draw();
+      for (const c of counts) c.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], 90);
       out.poke();
       if (n >= d.goal) { out.flush(); ph.buzz(50); }
     });
@@ -595,7 +598,7 @@ export const PADS = {
     let live = false;
     const text = h('h1', 'Hold your thumb here');
     const el = h('button.slab.hold', h('i'), text);
-    const cancel = ph.after(d.ready - gone(d), () => { live = true; if (holding) text.textContent = 'Let go before it melts'; else if (!over) { over = true; text.textContent = 'Too late to join in'; } });
+    const cancel = ph.after(d.ready - gone(d), () => { live = true; if (holding) text.textContent = 'Let go before it melts'; else if (!over) { over = true; el.classList.add('no'); text.textContent = 'Too late to join in'; } });
     const down = (e) => { e.preventDefault(); if (over || live) return; try { el.setPointerCapture(e.pointerId); } catch {} holding = true; el.classList.add('down'); text.textContent = 'Keep holding'; ph.put('hold'); ph.buzz(); };
     const up = () => { if (!holding) return; holding = false; el.classList.remove('down'); ph.put('drop'); if (live) over = true; else text.textContent = 'Hold your thumb here'; };
     el.addEventListener('pointerdown', down);

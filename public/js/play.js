@@ -51,7 +51,7 @@ const link = new Link({
   message: receive,
   state(on) {
     document.body.classList.toggle('offline', !on);
-    if (!on && phone.id) setTimeout(() => { if (document.body.classList.contains('offline')) showVeil('Reconnecting', 'Hang on a second'); }, 700);
+    if (!on && phone.id) setTimeout(() => { if (document.body.classList.contains('offline')) showVeil('Reconnecting', 'Hang on a second', 'sad'); }, 700);
   },
 });
 
@@ -78,8 +78,8 @@ function receive(m) {
     case 'pick': pad?.view.pick?.(m.i); break;
     case 'nope': nope(m.text); pad?.view.refused?.(); break;
     case 'pause': paused(m.on, m.left); break;
-    case 'tv': if (m.on) hideVeil(); else showVeil('TV went quiet', 'Waiting for the laptop to come back'); break;
-    case 'replaced': link.stop(); relax(); showVeil('Moved', "You're playing in another tab"); break;
+    case 'tv': if (m.on) hideVeil(); else showVeil('TV went quiet', 'Waiting for the laptop to come back', 'doze'); break;
+    case 'replaced': link.stop(); relax(); showVeil('Moved', 'You’re playing in another tab', 'happy'); break;
     case 'bye':
       seat = null; store.set('seat', null); phone.id = null; pad = null;
       relax();
@@ -156,7 +156,7 @@ function swap(el, type, was) {
     const ghost = h('div.ghost', { class: `${root.className} on-${was}`, style: { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` } }, old);
     ghost.inert = true;
     document.body.append(ghost);
-    anim(ghost, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-34px) scale(.96)', opacity: 0 }], { duration: 170, easing: 'cubic-bezier(.4,0,.8,.4)' }).onfinish = () => ghost.remove();
+    anim(ghost, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-34px) scale(.96)', opacity: 0 }], { duration: 130, easing: 'cubic-bezier(.4,0,.8,.4)' }).onfinish = () => ghost.remove();
   }
   root.className = `p-${type}`;
   root.replaceChildren(el);
@@ -164,10 +164,11 @@ function swap(el, type, was) {
   if (talking) { // one message after another: your face stays put and says the next thing
     anim(el.querySelector('.face'), [{ transform: 'scale(1.06, .92)' }, { transform: 'none' }], { duration: 480, easing: SPRING });
     el.querySelectorAll('h1, p').forEach((x, i) => anim(x, [{ transform: 'translateY(18px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, delay: i * 50, fill: 'backwards' }));
-    return;
+    return true;
   }
   anim(el, [{ transform: 'translateY(46px)' }, { transform: 'none' }], { duration: 460, easing: SPRING, fill: 'backwards' });
-  anim(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 130, fill: 'backwards' });
+  anim(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: old && !calm ? 60 : 0, fill: 'backwards' });
+  return false;
 }
 
 function setPad(m) {
@@ -185,8 +186,7 @@ function setPad(m) {
   drawHeader();
   const view = (PADS[m.type] || PADS.wait)(phone, m);
   pad = { key: m.key, view };
-  swap(view.el, m.type, was);
-  view.enter?.();
+  if (!swap(view.el, m.type, was)) view.enter?.();
   setClock(m);
 }
 
@@ -209,7 +209,7 @@ function expireIn(left) {
 function paused(on, left) {
   if (on && !stopped) { stopped = performance.now(); later.forEach(halt); }
   if (!on && stopped) { skipped += performance.now() - stopped; stopped = 0; later.forEach(arm); }
-  if (on) { clockAnim?.pause(); clearTimeout(expire); showVeil('Paused', phone.me?.vip ? 'Tap your face to carry on' : ''); } else {
+  if (on) { clockAnim?.pause(); clearTimeout(expire); showVeil('Paused', phone.me?.vip ? 'Tap your face to carry on' : 'Back in a moment', 'doze'); } else {
     hideVeil();
     if (clockAnim?.playState === 'paused') clockAnim.play();
     if (left) expireIn(left);
@@ -243,7 +243,13 @@ function controls() {
 }
 
 // ---------------------------------------------------------------- messages
-function showVeil(title, text) { veil.hidden = false; veil.replaceChildren(h('h1', title), h('p', text)); }
+function showVeil(title, text, mood) {
+  const p = phone.me;
+  const face = p && h('button.f', { onclick: () => { if (p.vip && document.body.classList.contains('paused')) controls(); } }, avatar(p.avatar, mood));
+  veil.hidden = false;
+  veil.replaceChildren(...[face, h('h1', title), h('p', text)].filter(Boolean));
+  if (face) anim(face, [{ transform: 'scale(.7)' }, { transform: 'none' }], { duration: 480, easing: SPRING });
+}
 function hideVeil() { veil.hidden = true; }
 
 let nopeTimer;

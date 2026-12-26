@@ -8,11 +8,11 @@ Twenty-six party games for one big screen and a sofa full of phones. Put your la
 
 ## Start a party
 
-You need [Node.js](https://nodejs.org) 18 or newer on the laptop.
+Install [Node.js](https://nodejs.org) 18 or newer on the laptop. Then press the green **Code** button at the top of this page, choose **Download ZIP** and unzip it.
 
-- **Mac:** double-click `start-mac.command`. The first time, macOS may ask you to right-click it and choose Open.
-- **Windows:** double-click `start-windows.bat`. If the firewall asks, allow private networks.
-- **Anything else:**
+- **Mac:** double-click `start-mac.command`. If macOS blocks it the first time, go to System Settings, then Privacy & Security, and choose **Open Anyway**. On older versions, right-click the file and choose Open.
+- **Windows:** double-click `start-windows.bat`. If Windows warns you about it, choose **More info**, then **Run anyway**. If the firewall asks, allow private networks.
+- **From a terminal, on anything:**
 
 ```bash
 npm install

@@ -2,6 +2,9 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { party, until, crashes, stop, url, bot, WebSocket } from '../scripts/party.js';
 import { same } from '../server/util.js';
+import { GAMES } from '../server/games/index.js';
+
+const game = (id) => GAMES.findIndex((g) => g.id === id);
 
 after(stop);
 
@@ -33,7 +36,7 @@ test('needs enough players, and only the first player can drive', async () => {
   assert.equal(tv.stage.scene, 'lobby');
   bots[0].send({ t: 'cmd', c: 'menu' });
   await until(() => tv.stage.scene === 'menu', 3000, 'menu');
-  tv.cmd('start', { i: 0 }); // Back Talk needs three
+  tv.cmd('start', { i: game('backtalk') }); // needs three
   await new Promise((r) => setTimeout(r, 60));
   assert.equal(tv.stage.scene, 'menu');
   end();
@@ -42,7 +45,7 @@ test('needs enough players, and only the first player can drive', async () => {
 test('pause, laptop refresh and quitting', async () => {
   const { tv, end, bots } = await party(3, { pace: 1e6 });
   tv.cmd('menu');
-  tv.cmd('start', { i: 3 });
+  tv.cmd('start', { i: game('knowitall') });
   await until(() => tv.stage.timer, 5000, 'question');
   tv.cmd('pause');
   await until(() => tv.paused, 1000, 'pause');
@@ -64,6 +67,69 @@ test('pause, laptop refresh and quitting', async () => {
   await until(() => stage.scene === 'menu', 2000, 'menu after quitting');
   assert.ok(bots.length);
   ws.close();
+  end();
+});
+
+test('a phone that drops off for a moment still gets its answer in', async () => {
+  const { tv, bots, end } = await party(3, { pace: 1e6 });
+  const [a, b, c] = bots;
+  tv.cmd('menu');
+  tv.cmd('start', { i: game('knowitall') });
+  await until(() => tv.stage.open, 5000, 'first question');
+  const { key } = tv.stage;
+  const answer = (p) => p.send({ t: 'in', key: p.key, v: 0 });
+  c.close();
+  await until(() => tv.players.some((p) => !p.on), 1000, 'drop');
+  answer(a); answer(b);
+  await until(() => tv.stage.done.length === 2, 1000, 'two answers');
+  await new Promise((r) => setTimeout(r, 60));
+  assert.ok(tv.stage.key === key && tv.stage.open, 'held open for the third');
+  const back = bot(url, tv.code, 'P3', { pace: 1e6 });
+  await until(() => back.pads.length, 1000, 'same question again');
+  answer(back);
+  await until(() => tv.stage.done.length === 3, 1000, 'third answer');
+  await until(() => !tv.stage.open, 100, 'the end of the round');
+
+  // Somebody who stays away is only waited for a little while.
+  await until(() => tv.stage.open && tv.stage.key !== key, 5000, 'second question');
+  back.close();
+  await until(() => tv.players.some((p) => !p.on), 1000, 'drop');
+  const t0 = Date.now();
+  answer(a); answer(b);
+  await until(() => !tv.stage.open, 1000, 'the round to give up on them');
+  assert.ok(Date.now() - t0 < 300, 'did not run to the end of the clock');
+  end();
+});
+
+test('your turn waits for you to wake your phone', async () => {
+  const { tv, bots, end } = await party(2, { pace: 1e6 });
+  tv.cmd('menu');
+  tv.cmd('start', { i: game('toughcall') });
+  bots[1].close();
+  const woken = () => tv.stage.title === 'Wake up, P2';
+  for (let k = 0; k < 3 && !woken(); k++) { // the first turn may be somebody else's
+    await until(() => woken() || (tv.stage.scene === 'split' && tv.stage.open), 5000, 'a turn');
+    if (!woken()) { tv.cmd('skip'); await until(() => woken() || !tv.stage.open, 1000, 'skip'); await until(() => woken() || tv.stage.open, 5000, 'next turn'); }
+  }
+  const back = bot(url, tv.code, 'P2', { pace: 1e6 });
+  await until(() => tv.stage.scene === 'split' && tv.stage.open, 1000, 'their turn');
+  assert.equal(tv.stage.hot, back.id);
+  back.close();
+  end();
+});
+
+test('talking games let phones doze', async () => {
+  const { tv, bots, end } = await party(3, { pace: 1e6 });
+  tv.cmd('menu');
+  tv.cmd('start', { i: game('blowncover') });
+  await until(() => tv.stage.asker, 5000, 'somebody to ask');
+  const { asker, need } = tv.stage;
+  bots.find((b) => b.id === asker).close();
+  await until(() => tv.players.some((p) => !p.on), 1000, 'drop');
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(tv.stage.asker, asker, 'still their question to ask');
+  assert.equal(tv.stage.need, need);
+  await until(() => tv.stage.asker !== asker, 1000, 'somebody else to take over');
   end();
 });
 

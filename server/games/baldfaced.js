@@ -9,7 +9,7 @@ export default {
     const facts = g.deal('facts', 5);
     for (const [i, f] of facts.entries()) {
       const mult = i === facts.length - 1 ? 2 : 1;
-      await g.card(`Fact ${i + 1} of ${facts.length}`, mult === 2 ? 'Points are doubled' : 'Lie like you mean it', 2200);
+      await g.card(`Fact ${i + 1} of ${facts.length}`, mult === 2 ? 'Points are doubled' : 'Lie like you mean it', 2600);
       const lies = await g.ask({
         tv: { scene: 'write', title: 'Fill the gap with a lie', text: f.q, big: true },
         ms: 60_000,

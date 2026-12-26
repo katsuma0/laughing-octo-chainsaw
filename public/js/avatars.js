@@ -33,6 +33,7 @@ function face(c, mood) {
   let eyes;
   if (mood === 'happy' && c.eyes === 'mono') eyes = line('M40 45Q50 32 60 45');
   else if (mood === 'happy' && c.eyes !== 'shades') eyes = line('M31 45Q37 36 43 45') + line('M57 45Q63 36 69 45');
+  else if (mood === 'doze' && c.eyes !== 'shades') eyes = c.eyes === 'mono' ? line('M39 41Q50 51 61 41') : line('M31 42Q37 49 43 42') + line('M57 42Q63 49 69 42');
   else if (mood === 'sad' && c.eyes !== 'shades') eyes = c.eyes === 'mono' ? dot(50, 43, 6) + line('M41 32L59 32', 4) : dot(37, 45, 4.5) + dot(63, 45, 4.5) + line('M29 38L41 33', 4) + line('M71 38L59 33', 4);
   else {
     eyes = {
@@ -48,6 +49,9 @@ function face(c, mood) {
   let mouth;
   if (mood === 'happy') mouth = `<path d="M36 58H64Q63 74 50 74Q37 74 36 58Z" fill="${f}" stroke="${f}" stroke-width="3" stroke-linejoin="round"/><path d="M42 69Q50 63 58 69Q55 73 50 73Q45 73 42 69Z" fill="${c.fill === 'pink' ? C.gold : C.pink}"/>`;
   else if (mood === 'sad') mouth = line('M40 68Q50 57 60 68');
+  else if (mood === 'talk') mouth = `<path d="M37 57H63Q64 77 50 77Q36 77 37 57Z" fill="${f}" stroke="${f}" stroke-width="3" stroke-linejoin="round"/><path d="M42 71Q50 65 58 71Q55 75.500 50 75.500Q45 75.500 42 71Z" fill="${c.fill === 'pink' ? C.gold : C.pink}"/>`;
+  else if (mood === 'hum') mouth = line('M42 63H58');
+  else if (mood === 'doze') mouth = dot(50, 64, 4.5, 5.5);
   else {
     mouth = {
       smile: () => line('M39 60Q50 71 61 60'),

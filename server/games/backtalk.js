@@ -6,25 +6,25 @@ export default {
   how: ['You get two prompts. Write something funny for each.', 'Your answers face off on the TV.', 'Everyone else votes for a favourite.'],
 
   async play(g) {
-    for (const mult of [1, 2]) {
-      await g.card(mult === 1 ? 'Round one' : 'Round two', mult === 1 ? 'Two prompts each' : 'Points are doubled');
-      await round(g, mult);
-      await g.scores();
-    }
-    await g.card('Last laugh', 'One prompt, everybody answers');
+    await g.card('Finish the thought', 'Two prompts each');
+    await round(g, 'quips', 1);
+    await g.scores();
+    await g.card('Fill the gap', 'Points are doubled');
+    await round(g, 'blanks', 2);
+    await g.scores();
     await lastLaugh(g);
   },
 };
 
-async function round(g, mult) {
+async function round(g, deck, mult) {
   const seats = shuffle(g.players);
-  const duels = g.deal('quips', g.n).map((text, i) => ({ text, pair: [seats[i], seats[(i + 1) % g.n]], said: new Map() }));
+  const duels = g.deal(deck, g.n).map((text, i) => ({ text, pair: [seats[i], seats[(i + 1) % g.n]], said: new Map() }));
   const mine = (p) => duels.filter((d) => d.pair.includes(p));
 
   await g.ask({
     tv: { scene: 'write', title: 'Look at your phone', text: 'Answer both prompts. Go for the laugh.' },
     ms: 90_000,
-    pad: (p) => ({ type: 'text', title: 'Finish the thought', prompts: mine(p).map((d) => d.text), max: 60, hint: 'Something funny' }),
+    pad: (p) => ({ type: 'text', title: deck === 'blanks' ? 'Fill the gap' : 'Finish the thought', prompts: mine(p).map((d) => d.text), max: 60, hint: 'Something funny' }),
     accept(p, v) {
       const duel = mine(p)[v?.i];
       const text = clean(v?.text);
@@ -70,17 +70,22 @@ async function round(g, mult) {
   }
 }
 
+/** Everybody answers the same thing: a prompt, or an odd picture that needs a caption. */
 async function lastLaugh(g) {
-  const [text] = g.deal('finals', 1);
+  const [last] = g.deal('lasts', 1);
+  const cast = shuffle(g.players);
+  const still = last.still && { ...last.still, cast: last.still.cast.map((c, i) => ({ ...c, id: cast[i].id })) };
+  const text = still ? 'What on earth is going on here?' : last.text;
+  await g.card('Last laugh', still ? 'One picture, and everybody captions it' : 'One prompt, and everybody answers it');
   const said = await g.ask({
-    tv: { scene: 'write', title: 'Everyone answers this one', text, big: true },
+    tv: still ? { scene: 'still', title: text, still } : { scene: 'write', title: 'Everyone answers this one', text, big: true },
     ms: 60_000,
-    pad: () => ({ type: 'text', title: 'Last laugh', prompts: [text], max: 60, hint: 'Make it count' }),
+    pad: () => ({ type: 'text', title: still ? 'Look at the TV and caption it' : 'Last laugh', prompts: [text], max: 60, hint: 'Make it count' }),
     accept: (p, v) => { const t = clean(v?.text); return t ? { value: t } : null; },
   });
   if (said.size < 2) return;
   const options = shuffle([...said]).map(([id, t]) => ({ id, text: t }));
-  const base = { scene: 'lineup', sid: 'final', kicker: 'Pick your favourite', text, options };
+  const base = { scene: 'lineup', sid: 'final', kicker: 'Pick your favourite', text, options, still };
   const got = await g.ask({
     tv: base,
     ms: 35_000,

@@ -1,4 +1,7 @@
 @font-face { font-family: Bagel; src: url(/fonts/bagel.woff2) format('woff2'); font-display: block; }
+/* Bagel has no ğ, ł or ş, so names borrow those from the other font at its heaviest. */
+@font-face { font-family: Bagel; src: url(/fonts/familjen-ext.woff2) format('woff2'); font-weight: 400; font-display: swap; font-variation-settings: 'wght' 700;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA; }
 @font-face { font-family: Familjen; src: url(/fonts/familjen.woff2) format('woff2'); font-weight: 400 700; font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: Familjen; src: url(/fonts/familjen-ext.woff2) format('woff2'); font-weight: 400 700; font-display: swap;
@@ -20,12 +23,12 @@
   :root { --spring: linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1); }
 }
 
-/* bg = surface, fg = text on it, hi = the accent that stands out on it */
-.on-pink { --bg: var(--pink); --fg: var(--ink); --hi: var(--paper); }
-.on-gold { --bg: var(--gold); --fg: var(--ink); --hi: var(--paper); }
-.on-green { --bg: var(--green); --fg: var(--paper); --hi: var(--gold); }
-.on-ink { --bg: var(--ink); --fg: var(--paper); --hi: var(--gold); }
-.on-paper { --bg: var(--paper); --fg: var(--ink); --hi: var(--pink); }
+/* bg = surface, fg = text on it, hi = the accent that stands out on it, kick = small headings */
+.on-pink { --bg: var(--pink); --fg: var(--ink); --hi: var(--paper); --kick: var(--ink); }
+.on-gold { --bg: var(--gold); --fg: var(--ink); --hi: var(--paper); --kick: var(--ink); }
+.on-green { --bg: var(--green); --fg: var(--paper); --hi: var(--gold); --kick: var(--gold); }
+.on-ink { --bg: var(--ink); --fg: var(--paper); --hi: var(--gold); --kick: var(--gold); }
+.on-paper { --bg: var(--paper); --fg: var(--ink); --hi: var(--pink); --kick: var(--ink); }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
 html { -webkit-text-size-adjust: 100%; }
@@ -43,3 +46,6 @@ svg { display: block; overflow: visible; }
 .av .eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.6s var(--blink, 0s) infinite; }
 @keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.1); } }
 @media (prefers-reduced-motion: reduce) { .av .eyes { animation: none; } }
+
+/* the silent film that stops screens going to sleep, see js/awake.js */
+.awake { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; z-index: -1; }

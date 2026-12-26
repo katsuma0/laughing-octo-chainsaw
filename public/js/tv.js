@@ -2,11 +2,13 @@ import { h, svg, anim, calm, SPRING, OUT, num } from './dom.js';
 import { Link } from './net.js';
 import { avatar, setMood } from './avatars.js';
 import { sfx, unlock, toggleMute, isMuted } from './sfx.js';
-import { SCENES } from './scenes.js';
+import { SCENES } from './scenes/index.js';
+import { freeze } from './scenes/kit.js';
+import { wipe, clearAway } from './wipes.js';
+import { stayAwake, stir } from './awake.js';
 
 const $ = (s) => document.querySelector(s);
 const stageEl = $('#stage');
-const wipes = $('#wipes');
 const peekEl = $('#peek');
 const timerEl = $('#timer');
 const chip = $('#chip');
@@ -18,12 +20,16 @@ export const tv = {
   get players() { return this.room.players; },
   player(id) { return this.players.find((p) => p.id === id) || { id, name: '?', avatar: 0 }; },
   send: (m) => link?.send(m),
+  /** How much of this scene's clock has gone, 0 to 1, or null if it hasn't got one. Stands still while paused. */
+  spent() { return stage?.timer ? 1 - Math.max(0, stage.paused ? pausedLeft : endsAt - performance.now()) / stage.ms : null; },
 };
 
+const HOUR = 60 * 60_000;
 let link = null;
 let stage = null; // latest stage message
 let scene = null; // mounted scene
 let bg = 'green';
+let late = false; // just connected, so the next scene may already be half way through
 
 // ---------------------------------------------------------------- connection
 function open() {
@@ -41,11 +47,12 @@ function receive(m) {
   switch (m.t) {
     case 'hosting':
       tv.games = m.games;
+      late = true;
       sessionStorage.setItem('rumpus-host', JSON.stringify({ code: m.code, token: m.token }));
       break;
     case 'address': tv.address = m; scene?.address?.(); break;
-    case 'room': room(m); break;
-    case 'stage': setStage(m); break;
+    case 'room': stir(HOUR); room(m); break;
+    case 'stage': stir(HOUR); setStage(m); break;
     case 'patch':
       if (!stage || m.key !== stage.key) return;
       Object.assign(stage, m.d);
@@ -78,7 +85,7 @@ function room(m) {
 
 // ---------------------------------------------------------------- changing scenes
 function setStage(m) {
-  const same = scene && stage && m.sid && m.sid === stage.sid && m.scene === stage.scene;
+  const same = scene && stage && (m.key === stage.key || (m.sid && m.sid === stage.sid && m.scene === stage.scene));
   const old = stage;
   stage = m;
   timer(m);
@@ -87,7 +94,11 @@ function setStage(m) {
     for (const k of Object.keys(m)) if (JSON.stringify(m[k]) !== JSON.stringify(old[k])) patch[k] = m[k];
     for (const k of Object.keys(old)) if (!(k in m)) patch[k] = undefined;
     scene.update?.(stage, patch);
-  } else mount(m);
+  } else {
+    mount(m);
+    if (late) scene.update?.(stage, stage);
+  }
+  late = false;
   peek(m);
   done(m.done || [], true);
   const inGame = !['lobby', 'menu', 'podium'].includes(m.scene);
@@ -98,37 +109,28 @@ function setStage(m) {
 }
 
 function mount(m) {
-  const prev = scene;
+  const prev = scene?.el;
+  const litter = prev ? [prev] : [];
+  let t = 0;
+  scene?.destroy?.();
   if (prev) {
-    prev.destroy?.();
-    const gone = prev.el;
-    gone.classList.add('leaving');
-    anim(gone, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 200, easing: 'ease-in' }).onfinish = () => gone.remove();
-    setTimeout(() => gone.remove(), 400);
+    prev.classList.add('leaving');
+    if (m.bg !== bg) {
+      const w = wipe(stageEl, m.bg, m.game);
+      litter.push(w.box);
+      t = w.ms;
+      sfx.whoosh();
+    } else t = clearAway(prev);
   }
-  const make = SCENES[m.scene] || SCENES.card;
-  if (m.bg !== bg || !prev) wipe(m.bg, Boolean(prev));
-  scene = make(tv, m);
-  scene.el.classList.add('scene', `s-${m.scene}`);
-  if (prev) anim(scene.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 160 });
+  bg = m.bg;
+  document.body.className = document.body.className.replace(/on-\w+/, `on-${bg}`);
+  scene = (SCENES[m.scene] || SCENES.card)(tv, m);
+  scene.el.classList.add('scene', `s-${m.scene}`, `on-${bg}`);
   stageEl.append(scene.el);
-  scene.enter?.(prev ? 200 : 0);
-}
-
-/** A flat disc of the next colour rolls over the old one. */
-function wipe(next, animate) {
-  bg = next;
-  document.body.className = document.body.className.replace(/on-\w+/, `on-${next}`);
-  const disc = h(`i.on-${next}`);
-  wipes.append(disc);
-  const clear = () => { while (wipes.firstChild && wipes.firstChild !== disc) wipes.firstChild.remove(); disc.classList.add('full'); disc.getAnimations().forEach((a) => a.cancel()); };
-  if (!animate || calm) { clear(); return; }
-  sfx.whoosh();
-  const corners = [['0%', '100%'], ['100%', '100%'], ['50%', '100%'], ['100%', '0%']];
-  const [x, y] = corners[Math.floor(Math.random() * corners.length)];
-  disc.style.left = x;
-  disc.style.top = y;
-  anim(disc, [{ transform: 'translate(-50%,-50%) scale(0)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 620, easing: 'cubic-bezier(.5,0,.2,1)' }).onfinish = clear;
+  // The new scene waits on top, unseen, until the old one is covered.
+  if (t) anim(scene.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: t, easing: 'linear', fill: 'backwards' });
+  setTimeout(() => litter.forEach((el) => el.remove()), t + 80);
+  scene.enter?.(t);
 }
 
 // ---------------------------------------------------------------- the crowd along the bottom edge
@@ -173,6 +175,7 @@ const bar = timerEl.querySelector('i');
 const count = timerEl.querySelector('b');
 let barAnim = null;
 let endsAt = 0;
+let pausedLeft = 0;
 let lastSec = null;
 function timer(m) {
   barAnim?.cancel();
@@ -196,6 +199,8 @@ setInterval(() => {
 
 function paused(on, left) {
   if (stage) stage.paused = on;
+  if (on) pausedLeft = left || 0;
+  freeze(Boolean(on));
   document.body.classList.toggle('paused', Boolean(on));
   $('[data-c=pause]').textContent = on ? 'Resume' : 'Pause';
   if (on) {
@@ -257,7 +262,8 @@ addEventListener('keydown', (e) => {
 
 // ---------------------------------------------------------------- opening screen
 const splash = $('#splash');
-const go = h('button.cta', { onclick: begin }, 'Open the room');
+document.addEventListener('visibilitychange', () => { if (link) stayAwake(); });
+const go = h('button.cta', { onclick: begin }, sessionStorage.getItem('rumpus-host') ? 'Carry on' : 'Open the room');
 splash.append(
   h('div.cast', ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => h('div', { style: { '--i': i } }, avatar(i, i % 3 ? 'idle' : 'happy')))),
   h('h1.word', ...[...'RUMPUS'].map((c, i) => h('span', { style: { '--i': i } }, c))),
@@ -266,6 +272,7 @@ splash.append(
 go.focus();
 function begin() {
   unlock();
+  stayAwake();
   if (!new URLSearchParams(location.search).has('window')) document.documentElement.requestFullscreen?.().catch(() => {});
   sfx.good();
   anim(splash, [{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 600, easing: 'cubic-bezier(.6,0,.3,1)' }).onfinish = () => splash.remove();

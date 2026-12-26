@@ -9,7 +9,7 @@ export default {
     const list = g.deal('minds', 8);
     for (const [i, text] of list.entries()) {
       const mult = i === list.length - 1 ? 2 : 1;
-      if (mult === 2) await g.card('Last one', 'Points are doubled', 2200);
+      if (mult === 2) await g.card('Last one', 'Points are doubled', 2600);
       const got = await g.ask({
         tv: { scene: 'write', title: `Think alike, ${i + 1} of ${list.length}`, text, big: true },
         ms: 30_000,

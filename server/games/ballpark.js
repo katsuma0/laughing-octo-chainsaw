@@ -7,7 +7,7 @@ export default {
     const list = g.deal('numbers', 8);
     for (const [i, q] of list.entries()) {
       const mult = i === list.length - 1 ? 2 : 1;
-      if (mult === 2) await g.card('Last one', 'Points are doubled', 2200);
+      if (mult === 2) await g.card('Last one', 'Points are doubled', 2600);
       const { min, max, step, unit = '', year = false } = q;
       const got = await g.ask({
         tv: { scene: 'write', title: `Question ${i + 1} of ${list.length}`, text: q.q, big: true },

@@ -56,6 +56,12 @@ input::placeholder, textarea::placeholder { color: var(--green); opacity: 1; fon
 .game small { font-size: 15px; line-height: 1.2; display: block; font-weight: 500; }
 .game em { font: 400 18px/1 var(--display); }
 .game.on { outline: 5px solid var(--paper); outline-offset: -1px; }
+.list h2 { color: var(--gold); font-size: 22px; padding: 10px 0 2px; }
+.list h2:first-child { padding-top: 0; }
+.foot { display: grid; grid-template-columns: 1fr 66px; gap: 10px; }
+.foot .cta { font-size: 24px; }
+.die { border-radius: 22px; background: var(--pink); display: grid; place-items: center; }
+.die svg { width: 40px; height: 40px; }
 .btns { display: grid; gap: 4px; }
 
 /* typing */

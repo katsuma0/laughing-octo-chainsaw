@@ -1,0 +1,7 @@
+import core from './core.js';
+import words from './words.js';
+import quiz from './quiz.js';
+import draw from './draw.js';
+import thumbs from './thumbs.js';
+
+export const SCENES = { ...core, ...words, ...quiz, ...draw, ...thumbs };

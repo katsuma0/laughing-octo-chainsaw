@@ -4,15 +4,15 @@ body { height: 100vh; overflow: hidden; background: var(--ink); font-size: 3.4re
 body.mouse { cursor: auto; }
 [hidden] { display: none !important; }
 
-#wipes, #wipes i { position: fixed; inset: 0; }
-#wipes i { inset: auto; left: 0; top: 0; width: 260vmax; height: 260vmax; border-radius: 50%; background: var(--bg); transform: translate(-50%, -50%); will-change: transform; }
-#wipes i.full { left: 0 !important; top: 0 !important; width: 100vw; height: 100vh; border-radius: 0; transform: none; }
-
-#stage { position: fixed; inset: 0; }
-.scene { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8rem 9rem; text-align: center; }
+#stage { position: fixed; inset: 0; overflow: hidden; }
+/* Every scene brings its own backdrop, so the old one keeps its colours while the next is painted over it. */
+.scene { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8rem 9rem; text-align: center; overflow: hidden; background: var(--bg); color: var(--fg); }
+.wipe { position: absolute; inset: 0; overflow: hidden; color: var(--bg); }
+.wipe.full { background: var(--bg); }
+.wipe > * { position: absolute; background: currentColor; will-change: transform; }
+.wipe > svg { background: none; }
 .leaving { pointer-events: none; }
-.kick { text-wrap: balance; font-size: 3.6rem; font-weight: 700; color: var(--hi); }
-.on-pink .kick, .on-gold .kick { color: var(--ink); }
+.kick { text-wrap: balance; font-size: 3.6rem; font-weight: 700; color: var(--kick); }
 .q { max-width: 160rem; }
 .chars { font-size: 14rem; }
 .chars .w { display: inline-block; white-space: nowrap; }
@@ -70,15 +70,20 @@ body.mouse { cursor: auto; }
 .empty i { width: 9rem; height: 2.4rem; border-radius: 50%; background: var(--ink); }
 
 /* ---------------------------------------------------------------- menu */
-.s-menu { flex-direction: row; gap: 7rem; padding: 6rem 8rem; }
-.s-menu .grid { display: grid; grid-template-columns: repeat(3, 34rem); grid-auto-rows: 30rem; gap: 2.2rem; flex: none; }
-.tile { background: var(--bg); color: var(--fg); border-radius: 3rem; padding: 1.8rem 1.6rem 2rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; transition: scale .4s var(--spring), rotate .4s var(--spring); will-change: transform; }
-.tile .poster { width: 21rem; height: 20.5rem; }
-.tile span { font: 400 3.7rem/1 var(--display); }
-.tile.on { scale: 1.09; rotate: -2.5deg; z-index: 1; outline: 1rem solid var(--paper); outline-offset: 0; }
-.s-menu .side { flex: 1; text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 3.4rem; }
-.s-menu .side h1 { color: var(--gold); font-size: 9rem; }
-.s-menu .side p { font-size: 4rem; }
+.s-menu { padding: 5.4rem 8rem 0; justify-content: flex-start; align-items: stretch; gap: 3.6rem; }
+.tabs { display: flex; gap: 1.4rem; }
+.tab { font: 400 3.4rem/1 var(--display); padding: 1.3rem 3rem 1.7rem; border-radius: 99rem; box-shadow: inset 0 0 0 .4rem var(--paper); }
+.tab.on { background: var(--gold); color: var(--ink); box-shadow: none; }
+.shelf { display: flex; gap: 5.4rem; flex: 1; }
+.book { position: relative; width: 122rem; flex: none; }
+.grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, 28.4rem); grid-auto-rows: 40rem; gap: 2.8rem; align-content: start; }
+.tile { background: var(--bg); color: var(--fg); border-radius: 3rem; padding: 2.4rem 1rem 2.8rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; transition: scale .4s var(--spring), rotate .4s var(--spring); will-change: transform; }
+.tile .poster { width: 23.5rem; height: 23.5rem; }
+.tile span { font: 400 3.6rem/1 var(--display); text-wrap: balance; min-height: 2em; display: grid; place-content: center; text-align: center; }
+.tile.on { scale: 1.08; rotate: -2deg; z-index: 1; outline: 1rem solid var(--paper); outline-offset: 0; }
+.s-menu .side { flex: 1; min-width: 0; height: 82.8rem; text-align: left; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3rem; }
+.s-menu .side h1 { color: var(--gold); }
+.s-menu .side p { font-size: 3.8rem; }
 .meta { display: flex; gap: 1.6rem; font-size: 3rem; font-weight: 700; }
 .meta span { background: var(--paper); color: var(--ink); padding: .7rem 2.2rem .9rem; border-radius: 99rem; }
 .need { color: var(--pink); }
@@ -300,7 +305,7 @@ body:has(.s-easel) #peek { display: none; }
 .crowned .riser span { transform: translateY(-4.6rem); }
 .col .post { transition: background-color .3s, color .3s; }
 .col.first .post { background: var(--paper); color: var(--ink); }
-.on-green .col.first .post { background: var(--gold); }
+.scene.on-green .col.first .post { background: var(--gold); }
 .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .confetti i { position: absolute; top: 0; }
 
@@ -310,7 +315,7 @@ body:has(.s-easel) #peek { display: none; }
 #timer b { position: absolute; right: 4rem; top: 4.6rem; width: 11rem; height: 11rem; border-radius: 50%; display: grid; place-items: center; background: var(--fg); color: var(--bg); font: 400 5rem/1 var(--display); padding-bottom: .4rem; }
 #timer.low b { background: var(--ink); color: var(--paper); }
 .on-green #timer.low b { background: var(--pink); color: var(--ink); }
-#chip { position: fixed; left: 121.4rem; bottom: 6.8rem; font-size: 2.8rem; font-weight: 700; white-space: pre; background: var(--ink); color: var(--paper); padding: .6rem 1.8rem .8rem; border-radius: 99rem; }
+#chip { position: fixed; right: 8rem; top: 6.4rem; font-size: 2.8rem; font-weight: 700; white-space: pre; background: var(--ink); color: var(--paper); padding: .6rem 1.8rem .8rem; border-radius: 99rem; }
 .on-ink #chip { background: var(--paper); color: var(--ink); }
 #controls { position: fixed; right: 3rem; bottom: 2rem; display: flex; gap: 1rem; opacity: 0; transition: opacity .2s; z-index: 11; }
 .mouse #controls, #controls:focus-within { opacity: 1; }

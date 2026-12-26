@@ -22,9 +22,7 @@ export default {
   },
 };
 
-async function brief(g, title, sub) {
-  await g.show({ scene: 'card', title, sub }, 3600, () => ({ type: 'wait', title, text: sub }));
-}
+const brief = (g, title, sub) => g.card(title, sub, 3800);
 
 /** Rank by value (smaller is better unless `high`) and show the table. */
 async function results(g, title, got, label, { high = false, mult = 1, missing = 'Nothing' } = {}) {

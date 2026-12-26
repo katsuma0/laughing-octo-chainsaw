@@ -2,11 +2,11 @@ import { h, svg, anim, calm, SPRING, OUT, num } from './dom.js';
 import { Link } from './net.js';
 import { avatar, setMood } from './avatars.js';
 import { sfx, unlock, toggleMute, isMuted } from './sfx.js';
-import { SCENES } from './scenes.js';
+import { SCENES } from './scenes/index.js';
+import { wipe, clearAway } from './wipes.js';
 
 const $ = (s) => document.querySelector(s);
 const stageEl = $('#stage');
-const wipes = $('#wipes');
 const peekEl = $('#peek');
 const timerEl = $('#timer');
 const chip = $('#chip');
@@ -98,37 +98,28 @@ function setStage(m) {
 }
 
 function mount(m) {
-  const prev = scene;
+  const prev = scene?.el;
+  const litter = prev ? [prev] : [];
+  let t = 0;
+  scene?.destroy?.();
   if (prev) {
-    prev.destroy?.();
-    const gone = prev.el;
-    gone.classList.add('leaving');
-    anim(gone, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 200, easing: 'ease-in' }).onfinish = () => gone.remove();
-    setTimeout(() => gone.remove(), 400);
+    prev.classList.add('leaving');
+    if (m.bg !== bg) {
+      const w = wipe(stageEl, m.bg, m.game);
+      litter.push(w.box);
+      t = w.ms;
+      sfx.whoosh();
+    } else t = clearAway(prev);
   }
-  const make = SCENES[m.scene] || SCENES.card;
-  if (m.bg !== bg || !prev) wipe(m.bg, Boolean(prev));
-  scene = make(tv, m);
-  scene.el.classList.add('scene', `s-${m.scene}`);
-  if (prev) anim(scene.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 160 });
+  bg = m.bg;
+  document.body.className = document.body.className.replace(/on-\w+/, `on-${bg}`);
+  scene = (SCENES[m.scene] || SCENES.card)(tv, m);
+  scene.el.classList.add('scene', `s-${m.scene}`, `on-${bg}`);
   stageEl.append(scene.el);
-  scene.enter?.(prev ? 200 : 0);
-}
-
-/** A flat disc of the next colour rolls over the old one. */
-function wipe(next, animate) {
-  bg = next;
-  document.body.className = document.body.className.replace(/on-\w+/, `on-${next}`);
-  const disc = h(`i.on-${next}`);
-  wipes.append(disc);
-  const clear = () => { while (wipes.firstChild && wipes.firstChild !== disc) wipes.firstChild.remove(); disc.classList.add('full'); disc.getAnimations().forEach((a) => a.cancel()); };
-  if (!animate || calm) { clear(); return; }
-  sfx.whoosh();
-  const corners = [['0%', '100%'], ['100%', '100%'], ['50%', '100%'], ['100%', '0%']];
-  const [x, y] = corners[Math.floor(Math.random() * corners.length)];
-  disc.style.left = x;
-  disc.style.top = y;
-  anim(disc, [{ transform: 'translate(-50%,-50%) scale(0)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 620, easing: 'cubic-bezier(.5,0,.2,1)' }).onfinish = clear;
+  // The new scene waits on top, unseen, until the old one is covered.
+  if (t) anim(scene.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: t, easing: 'linear', fill: 'backwards' });
+  setTimeout(() => litter.forEach((el) => el.remove()), t + 80);
+  scene.enter?.(t);
 }
 
 // ---------------------------------------------------------------- the crowd along the bottom edge

@@ -3,6 +3,7 @@ import { DECKS } from './content/index.js';
 
 const SPEED = Number(process.env.RUMPUS_SPEED) || 1; // tests run the clock faster
 const GRACE = 900; // phones auto-send at zero; allow for the trip
+const CARD = { pink: 'ink', gold: 'pink', green: 'gold' }; // title cards flash up on another colour
 
 export class Abort extends Error {}
 
@@ -11,6 +12,7 @@ export class Abort extends Error {}
  *   show()  put a scene on the TV for a moment
  *   beat()  change that scene and wait
  *   ask()   put controls on phones and collect answers until everyone's in or time's up
+ *   open()  put controls on phones and let the game make up its own rules
  */
 export class Game {
   constructor(room, def) {
@@ -91,7 +93,7 @@ export class Game {
   }
 
   async show(stage, ms, pad) {
-    this.room.setStage({ bg: this.bg, ...stage });
+    this.room.setStage({ bg: this.bg, game: this.def.id, ...stage });
     if (pad !== null) this.pads(pad);
     if (ms) await this.sleep(ms);
   }
@@ -109,7 +111,7 @@ export class Game {
   async ask({ tv, pad, who = this.players, ms, accept, early = true, locked, others, onInput, tick, grace = GRACE, clock = true }) {
     const answers = new Map();
     const ids = new Set(who.map((p) => p.id));
-    if (tv) this.room.setStage({ bg: this.bg, ...tv }, { ms, timer: clock, open: true, who: [...ids] });
+    if (tv) this.room.setStage({ bg: this.bg, game: this.def.id, ...tv }, { ms, timer: clock, open: true, who: [...ids] });
     this.pads((p) => (ids.has(p.id) ? pad(p) : others?.(p)), ms);
     let resolveEarly = null;
     const check = () => {
@@ -144,9 +146,41 @@ export class Game {
     return answers;
   }
 
+  /**
+   * Controls that stay put while the game runs its own rules: passing things round, driving about.
+   * onInput(p, v, stop) sees every tap, tick(dt, stop) runs every `every` ms with game time gone by.
+   * Ends when either calls stop(), when time's up, or when somebody skips.
+   */
+  async open({ tv, pad, ms, clock = false, who = this.players, onInput, tick, every = 100, onPeople }) {
+    this.room.setStage({ bg: this.bg, game: this.def.id, ...tv }, { ms, timer: clock, open: false, who: who.map((p) => p.id) });
+    this.pads(pad, ms);
+    const wait = this.sleep(ms);
+    const { end } = this.current;
+    let over = false;
+    const stop = () => { if (!over) { over = true; end(); } };
+    this.input = (p, v) => { if (!over) onInput?.(p, v, stop); };
+    this.onPeople = () => { if (!over) onPeople?.(stop); };
+    let last = Date.now();
+    const ticker = tick && setInterval(() => {
+      const now = Date.now();
+      const dt = Math.min(250, now - last) * SPEED;
+      last = now;
+      if (!over && !this.room.paused) tick(dt, stop);
+    }, every);
+    try { await wait; } finally { over = true; clearInterval(ticker); this.input = null; this.onPeople = null; }
+  }
+
+  /** Change the pad that's already on a phone without replacing it. */
+  tell(p, patch) {
+    if (!p.pad) return;
+    Object.assign(p.pad, patch);
+    p.send({ t: 'fb', ...patch });
+  }
+
   // ---------------------------------------------------------------- shared moments
-  card(title, sub, ms = 2600) {
-    return this.show({ scene: 'card', title, sub }, ms, () => ({ type: 'wait', title, text: sub }));
+  card(title, sub, ms = 2900, more) {
+    const bg = CARD[this.bg];
+    return this.show({ scene: 'card', bg, title, sub, ...more }, ms, () => ({ type: 'wait', bg, title, text: sub }));
   }
 
   award(p, pts) {

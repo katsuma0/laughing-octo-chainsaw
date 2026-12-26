@@ -20,12 +20,12 @@
   :root { --spring: linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1); }
 }
 
-/* bg = surface, fg = text on it, hi = the accent that stands out on it */
-.on-pink { --bg: var(--pink); --fg: var(--ink); --hi: var(--paper); }
-.on-gold { --bg: var(--gold); --fg: var(--ink); --hi: var(--paper); }
-.on-green { --bg: var(--green); --fg: var(--paper); --hi: var(--gold); }
-.on-ink { --bg: var(--ink); --fg: var(--paper); --hi: var(--gold); }
-.on-paper { --bg: var(--paper); --fg: var(--ink); --hi: var(--pink); }
+/* bg = surface, fg = text on it, hi = the accent that stands out on it, kick = small headings */
+.on-pink { --bg: var(--pink); --fg: var(--ink); --hi: var(--paper); --kick: var(--ink); }
+.on-gold { --bg: var(--gold); --fg: var(--ink); --hi: var(--paper); --kick: var(--ink); }
+.on-green { --bg: var(--green); --fg: var(--paper); --hi: var(--gold); --kick: var(--gold); }
+.on-ink { --bg: var(--ink); --fg: var(--paper); --hi: var(--gold); --kick: var(--gold); }
+.on-paper { --bg: var(--paper); --fg: var(--ink); --hi: var(--pink); --kick: var(--ink); }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
 html { -webkit-text-size-adjust: 100%; }

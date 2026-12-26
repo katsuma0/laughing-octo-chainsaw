@@ -8,7 +8,14 @@ import artfraud from './artfraud.js';
 import ballpark from './ballpark.js';
 import oddduck from './oddduck.js';
 
-// Menu order, left to right, three to a row.
-export const GAMES = [backtalk, baldfaced, wetpaint, knowitall, samebrain, butterfingers, artfraud, ballpark, oddduck];
+// The menu, one page per group. Order here is order on screen.
+export const GROUPS = [
+  { name: 'Have a laugh', games: [backtalk, baldfaced, artfraud] },
+  { name: 'Read the room', games: [samebrain, oddduck] },
+  { name: 'Big brains', games: [knowitall, ballpark] },
+  { name: 'Quick hands', games: [wetpaint, butterfingers] },
+];
 
-export const gameCards = GAMES.map(({ id, name, tagline, min, bg, mins }) => ({ id, name, tagline, min, bg, mins }));
+export const GAMES = GROUPS.flatMap((g) => g.games);
+
+export const gameCards = GROUPS.flatMap(({ name: group, games }) => games.map(({ id, name, tagline, min, bg, mins }) => ({ id, name, tagline, min, bg, mins, group })));

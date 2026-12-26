@@ -1,4 +1,4 @@
-import { h, anim, pop, rise, num, gapped } from './dom.js';
+import { h, svg, anim, pop, rise, num, gapped } from './dom.js';
 import { avatar, setMood, CAST_SIZE } from './avatars.js';
 import { poster } from './posters.js';
 import { Ink, INKS } from './ink.js';
@@ -45,6 +45,9 @@ export const PADS = {
     let at = d.pick;
     const play = h('button.cta', { onclick: () => ph.cmd('start', { i: at }) });
     const items = d.games.map((g, i) => h(`button.game.on-${g.bg}`, { onclick: () => { set(i); ph.cmd('pick', { i }); ph.buzz(); } }, poster(g.id), h('span', h('b', g.name), h('small', g.tagline)), h('em', `${g.min}+`)));
+    const list = h('div.list', d.games.flatMap((g, i) => (g.group !== d.games[i - 1]?.group ? [h('h2', g.group), items[i]] : [items[i]])));
+    const die = h('button.die', { 'aria-label': 'Surprise us', onclick: () => { ph.cmd('surprise'); ph.buzz(); anim(die.firstChild, [{ transform: 'none' }, { transform: 'rotate(360deg)' }], 500); } },
+      svg('<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="8" fill="#FFF6E9"/><g fill="#2A1133"><circle cx="13" cy="13" r="3.4"/><circle cx="27" cy="13" r="3.4"/><circle cx="20" cy="20" r="3.4"/><circle cx="13" cy="27" r="3.4"/><circle cx="27" cy="27" r="3.4"/></g></svg>'));
     const set = (i) => {
       at = i;
       items.forEach((b, j) => b.classList.toggle('on', j === i));
@@ -52,8 +55,9 @@ export const PADS = {
       play.disabled = d.count < g.min;
       play.textContent = d.count < g.min ? `Needs ${g.min} players` : `Play ${g.name}`;
     };
+    const look = (behavior) => items[at].scrollIntoView({ block: 'center', behavior });
     set(at);
-    return { el: h('div.stack', h('div.list', items), play), pick: (i) => { set(i); items[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
+    return { el: h('div.stack', list, h('div.foot', play, die)), enter: () => look('instant'), pick: (i) => { if (i === at) return; set(i); look('smooth'); } };
   },
 
   over(ph, d) {

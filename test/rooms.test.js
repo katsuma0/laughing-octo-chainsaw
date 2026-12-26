@@ -2,6 +2,9 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { party, until, crashes, stop, url, bot, WebSocket } from '../scripts/party.js';
 import { same } from '../server/util.js';
+import { GAMES } from '../server/games/index.js';
+
+const game = (id) => GAMES.findIndex((g) => g.id === id);
 
 after(stop);
 
@@ -33,7 +36,7 @@ test('needs enough players, and only the first player can drive', async () => {
   assert.equal(tv.stage.scene, 'lobby');
   bots[0].send({ t: 'cmd', c: 'menu' });
   await until(() => tv.stage.scene === 'menu', 3000, 'menu');
-  tv.cmd('start', { i: 0 }); // Back Talk needs three
+  tv.cmd('start', { i: game('backtalk') }); // needs three
   await new Promise((r) => setTimeout(r, 60));
   assert.equal(tv.stage.scene, 'menu');
   end();
@@ -42,7 +45,7 @@ test('needs enough players, and only the first player can drive', async () => {
 test('pause, laptop refresh and quitting', async () => {
   const { tv, end, bots } = await party(3, { pace: 1e6 });
   tv.cmd('menu');
-  tv.cmd('start', { i: 3 });
+  tv.cmd('start', { i: game('knowitall') });
   await until(() => tv.stage.timer, 5000, 'question');
   tv.cmd('pause');
   await until(() => tv.paused, 1000, 'pause');

@@ -116,6 +116,7 @@ class Room {
     this.urlIndex = 0;
     this.beats = 0;
     this.decks = new Map(); // question decks survive between games so nothing repeats tonight
+    this.played = new Set();
     this.toLobby();
   }
 
@@ -377,6 +378,14 @@ class Room {
         if (vip?.pad?.type === 'menu') { vip.pad.pick = i; vip.pad.sig = undefined; vip.send({ t: 'pick', i }); }
         break;
       }
+      case 'surprise': {
+        // Something that suits this many people, preferably something new tonight.
+        const fits = [...GAMES.keys()].filter((i) => GAMES[i].min <= this.connected.length && i !== this.pick);
+        const fresh = fits.filter((i) => !this.played.has(i));
+        const from = fresh.length ? fresh : fits;
+        if (from.length) this.command({ c: 'pick', i: from[crypto.randomInt(from.length)] });
+        break;
+      }
       case 'start':
         if (this.mode === 'menu') this.startGame(Number.isInteger(m.i) && GAMES[m.i] ? m.i : this.pick);
         break;
@@ -415,6 +424,7 @@ class Room {
     }
     for (const p of this.list) if (!p.connected && Date.now() - p.leftAt > AWAY) this.players.delete(p.id);
     this.pick = i;
+    this.played.add(i);
     this.mode = 'game';
     for (const p of this.players.values()) { p.score = 0; p.pad = null; }
     const game = new Game(this, def);
